@@ -208,6 +208,9 @@ run_tests() {
     run_cargo_test "kernel-v3 lib" "kernel-v3" --lib
     run_cargo_test "process-vm" "process-vm"
     run_cargo_test "elf-user" "elf-user"
+    run_cargo_test "ramfs" "ramfs"
+    run_cargo_test "user-abi" "user-abi"
+    run_cargo_test "userland" "userland"
     run_cargo_test "drivers" "drivers"
     run_cargo_test "virtio-input" "virtio-input"
     run_cargo_test "data-disk" "data-disk"
