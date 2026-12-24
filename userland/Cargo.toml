@@ -1,0 +1,29 @@
+[package]
+name = "vela-userland"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-only"
+description = "Minimal no_std userland runtime for VelaOS ELF64 programs"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "hello"
+path = "src/bin/hello.rs"
+test = false
+required-features = ["bare-metal"]
+
+[features]
+default = []
+bare-metal = []
+
+[dependencies]
+vela-user-abi = { path = "../user-abi" }
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = true
