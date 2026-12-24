@@ -190,9 +190,8 @@ booted it writable.
   bootable by itself.
 - Install to an ESP (root, later, on the user's request):
   `sudo dd if=dist/rustos-kernel-esp.img of=/dev/sda1 bs=4M conv=fsync` after
-  making `/dev/sda1` an ESP, or use the existing
-  `outputs/rustos/tools/install-to-disk.sh --method dd`. Never write the raw
-  image to `/dev/sda`; `/dev/sda2` (NTFS data) must stay untouched.
+  making `/dev/sda1` an ESP. Never write the raw image to `/dev/sda`; data
+  partitions must stay untouched.
 - `EFI/BOOT/BOOTX64.EFI` is this menu, so any firmware booting the ESP gets
   the kernel by default and the M0 demo on `[2]`.
 

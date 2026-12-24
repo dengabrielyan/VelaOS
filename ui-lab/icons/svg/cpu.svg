@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="cpu">
-  <rect x="6.25" y="6.25" width="11.5" height="11.5" rx="2.6" stroke-width="1.8"/>
-  <rect x="9.5" y="9.5" width="5" height="5" rx="1.25" stroke-width="1.75"/>
-  <path d="M9 3.25v3M12 3.25v3M15 3.25v3M9 17.75v3M12 17.75v3M15 17.75v3M3.25 9h3M3.25 12h3M3.25 15h3M17.75 9h3M17.75 12h3M17.75 15h3" stroke-width="1.75"/>
-</svg>

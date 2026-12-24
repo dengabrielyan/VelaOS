@@ -221,7 +221,6 @@ run_tests() {
     run_cargo_test "pe-kernel" "pe-kernel"
     run_cargo_test "win-runtime" "win-runtime"
     run_cargo_test "win-gui" "win-gui"
-    run_cargo_test "win32-shim" "win32-shim"
     log "all requested host tests passed"
 }
 

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="app-window">
-  <rect x="3.25" y="4.5" width="17.5" height="15" rx="2.6"/>
-  <path d="M3.25 9.25h17.5"/>
-  <circle cx="6.5" cy="6.9" r="0.85" fill="currentColor" stroke="none"/>
-  <circle cx="9.5" cy="6.9" r="0.85" fill="currentColor" stroke="none"/>
-  <circle cx="12.5" cy="6.9" r="0.85" fill="currentColor" stroke="none"/>
-</svg>

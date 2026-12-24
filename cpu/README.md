@@ -116,8 +116,8 @@ CPU SELFTEST OK
 * The FX image excludes extended AVX and AVX-512 state. Keep those ISA
   extensions disabled for this kernel.
 * Single core; the scheduler's critical sections rely on `cli`.
-* The user-mode descriptors and `TSS.rsp0` are set up but not exercised -
-  ring 3 lives in the `usermode` subproject.
+* The user-mode descriptors and `TSS.rsp0` are set up here. Ring-3
+  virtual-memory and ELF foundations live in `process-vm/` and `elf-user/`.
 * Threads and stacks are static (max 8 threads, no heap); there is no
   joining or reaping beyond the `Dead` state.
 * The exception paths are implemented for every vector but are only

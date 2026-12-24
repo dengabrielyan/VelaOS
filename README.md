@@ -100,16 +100,16 @@ notes.
 | Path | Purpose |
 |---|---|
 | `kernel-v3/` | Main unified UEFI kernel and desktop integration |
-| `boot-next/`, `boot-menu/`, `rustos-boot/` | Boot manager and early UEFI/boot components |
+| `boot-next/`, `rustos-boot/`, `fixtures/` | Boot manager, M0 fallback loader and test payloads |
 | `cpu/` | GDT/TSS/IDT, x86-64 helpers, scheduler and SMP foundation |
 | `drivers/` | Driver contracts, registry and bounded input queues |
 | `virtio-input/`, `usb/`, `net-device/`, `net-stack/` | Device drivers and network stack |
 | `web-client/`, `browser/` | HTTP/HTTPS client and text-oriented HTML browser |
 | `gui/` | Compositor, window manager, desktop shell, widgets and built-in apps |
 | `storage/`, `vfs/`, `home-fs/`, `data-disk/`, `exchange/` | Storage, filesystem and exchange models |
-| `process-vm/`, `usermode/`, `elf-user/`, `pe-user/` | Process VM, Ring-3 and executable-loader work |
+| `process-vm/`, `elf-user/` | Process VM, VMA loader and ELF64 user-program foundation |
 | `audio/`, `capture/`, `wifi/` | Audio, capture and Wi-Fi components/contracts |
-| `pe-kernel/`, `pe-loader/`, `win32-shim/`, `win-runtime/`, `win-gui/` | Secondary PE32+/Win32 compatibility experiments |
+| `pe-kernel/`, `pe-loader/`, `win-runtime/`, `win-gui/` | Secondary PE32+/Win32 demo compatibility layer |
 | `tools/` | Build, image assembly (`make-image.py`), checks and disk helpers |
 | `dist/` | Generated boot images (ignored by Git; created by `--quick`) |
 | `vm/` | QEMU launcher, persistent-image helpers and exchange tools |
@@ -231,6 +231,12 @@ by submitting a contribution you certify its provenance and agree to license
 it under GPL-3.0-only (inbound = outbound), while Danya Gabrielyan remains the
 project's founder and lead maintainer. Never include secrets, private keys,
 personal data or third-party binary installers in commits or issues.
+
+**Public-release rule:** GitHub receives only a clean source tree. Do not push
+generated images, `target/`, `dist/`, logs, internal QA harnesses, private
+notes or experimental prototypes. Run `./tools/check-public-release.sh` before
+every push and enable the checked-in hook with
+`git config core.hooksPath .githooks`.
 
 Please report potential vulnerabilities privately to the maintainer instead
 of publishing exploit details in a public issue.

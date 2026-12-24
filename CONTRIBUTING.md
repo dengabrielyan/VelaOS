@@ -20,6 +20,43 @@ By participating in this project you agree to follow the rules below.
 - Discuss large architectural changes in an issue before writing a large pull
   request.
 
+## Public-release clean-tree policy (mandatory)
+
+This GitHub repository is a **clean public release tree**. Never push the
+contents of a developer workspace as-is.
+
+Only these belong in Git:
+
+- first-party source code required to build, run or test VelaOS;
+- Rust unit/integration tests and small source fixtures;
+- required build scripts, public documentation, licenses and notices.
+
+The following must never be committed or pushed:
+
+- generated `target/`, `dist/`, `build/`, `artifacts/`, disk images, EFI/ISO
+  binaries, screenshots, logs and temporary files;
+- internal QA suites, acceptance harnesses, evidence bundles and private
+  reports (including `*-qa/`, `docs/os-spec/`, `.wave-mvp/`, `work/`);
+- legacy experimental kernels, abandoned prototypes and local UI labs;
+- secrets, tokens, private keys, personal data, local absolute paths and
+  machine-specific identifiers;
+- third-party installers or binaries unless their license and purpose are
+  explicitly documented.
+
+Before every push:
+
+1. Confirm the working tree is clean with `git status --short`.
+2. Run `./tools/check-public-release.sh`.
+3. Enable the repository pre-push hook once per clone:
+
+   ```sh
+   git config core.hooksPath .githooks
+   ```
+
+The hook invokes `tools/check-public-release.sh`, which rejects a dirty
+working tree, forbidden directories, generated binaries, QA harnesses and
+detected secrets. A rejected push means the tree is not ready for GitHub.
+
 ## Licensing and provenance (Inbound = Outbound)
 
 VelaOS is licensed under **GNU GPL version 3 only (`GPL-3.0-only`)**. See
@@ -115,6 +152,8 @@ provenance is unclear, may be returned for clarification or declined.
 - Do not include generated build artifacts, disk images, firmware blobs or
   large screenshots in ordinary pull requests. Link to logs or use a small
   reproducible sample where possible.
+- Keep the public tree clean under the policy above. Internal tooling and
+  experiments must remain outside Git and outside the pull request.
 
 ### 3. Create a pull request
 
