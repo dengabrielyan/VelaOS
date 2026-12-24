@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="VelaOS High Contrast Mode Preview">
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif; }
+      .mono { font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Pure black High Contrast desktop canvas (#000000) -->
+  <rect width="1280" height="720" fill="#000000"/>
+
+  <!-- Left window: System Settings (focused, 2px #ffff00 active border) -->
+  <g transform="translate(56, 56)">
+    <rect x="0" y="0" width="564" height="544" rx="10" fill="#000000" stroke="#ffff00" stroke-width="2.5"/>
+    <!-- Titlebar -->
+    <rect x="2" y="2" width="560" height="42" rx="8" fill="#000000"/>
+    <line x1="2" y1="44" x2="562" y2="44" stroke="#ffffff" stroke-width="2"/>
+    <text x="20" y="29" class="sans" font-size="15" font-weight="600" fill="#ffffff">System Settings</text>
+    <!-- Window buttons -->
+    <g transform="translate(460, 10)" stroke="#ffffff" stroke-width="2" fill="none">
+      <rect x="0" y="0" width="26" height="24" rx="4"/>
+      <line x1="7" y1="15" x2="19" y2="15"/>
+      <rect x="32" y="0" width="26" height="24" rx="4"/>
+      <rect x="39" y="6" width="12" height="12"/>
+      <rect x="64" y="0" width="26" height="24" rx="4" stroke="#ff7070"/>
+      <line x1="71" y1="6" x2="83" y2="18" stroke="#ff7070"/>
+      <line x1="83" y1="6" x2="71" y2="18" stroke="#ff7070"/>
+    </g>
+
+    <!-- Header -->
+    <text x="16" y="76" class="sans" font-size="18" font-weight="700" fill="#ffffff">System Settings</text>
+    <text x="16" y="98" class="sans" font-size="13" fill="#d8d8d8">Real device state · preferences saved to .rustos-settings</text>
+    <line x1="16" y1="112" x2="548" y2="112" stroke="#ffffff" stroke-width="1.5"/>
+
+    <!-- Section: DISPLAY & WORKSPACE -->
+    <text x="18" y="142" class="sans" font-size="12" font-weight="700" letter-spacing="0.8" fill="#00e5ff">DISPLAY &amp; WORKSPACE</text>
+    <line x1="16" y1="152" x2="548" y2="152" stroke="#ffffff" stroke-width="1.5"/>
+
+    <!-- Row 1: Resolution -->
+    <g transform="translate(16, 166)">
+      <text x="12" y="28" class="sans" font-size="14" font-weight="600" fill="#ffffff">Resolution</text>
+      <text x="176" y="28" class="sans" font-size="14" font-weight="600" fill="#00e5ff">1280 × 800</text>
+      <rect x="444" y="6" width="38" height="32" rx="6" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+      <text x="463" y="27" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#ffffff">&lt;</text>
+      <rect x="488" y="6" width="38" height="32" rx="6" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+      <text x="507" y="27" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#ffffff">&gt;</text>
+    </g>
+
+    <!-- Row 2: Theme (KEYBOARD FOCUSED: #1a1a00 fill + 3px #ffff00 focus ring) -->
+    <g transform="translate(16, 222)">
+      <rect x="0" y="0" width="532" height="48" rx="6" fill="#1a1a00" stroke="#ffff00" stroke-width="3"/>
+      <text x="12" y="29" class="sans" font-size="14" font-weight="700" fill="#ffffff">Theme</text>
+      <text x="176" y="29" class="sans" font-size="14" font-weight="700" fill="#00e5ff">High Contrast</text>
+      <rect x="444" y="8" width="38" height="32" rx="6" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+      <text x="463" y="29" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#ffffff">&lt;</text>
+      <rect x="488" y="8" width="38" height="32" rx="6" fill="#00e5ff" stroke="#ffff00" stroke-width="2"/>
+      <text x="507" y="29" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#000000">&gt;</text>
+    </g>
+
+    <!-- Row 3: Wallpaper -->
+    <g transform="translate(16, 282)">
+      <text x="12" y="28" class="sans" font-size="14" font-weight="600" fill="#ffffff">Wallpaper</text>
+      <text x="176" y="28" class="sans" font-size="14" font-weight="600" fill="#00e5ff">Solid High Contrast</text>
+      <rect x="444" y="6" width="38" height="32" rx="6" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+      <text x="463" y="27" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#ffffff">&lt;</text>
+      <rect x="488" y="6" width="38" height="32" rx="6" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+      <text x="507" y="27" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#ffffff">&gt;</text>
+    </g>
+
+    <!-- Section: SOUND & CAPTURE -->
+    <text x="18" y="362" class="sans" font-size="12" font-weight="700" letter-spacing="0.8" fill="#00e5ff">SOUND &amp; ACCESSIBILITY</text>
+    <line x1="16" y1="372" x2="548" y2="372" stroke="#ffffff" stroke-width="1.5"/>
+
+    <!-- Row 4: Mute (Primary active toggle) -->
+    <g transform="translate(16, 386)">
+      <text x="12" y="28" class="sans" font-size="14" font-weight="600" fill="#ffffff">Audio output</text>
+      <text x="176" y="28" class="sans" font-size="14" font-weight="600" fill="#00e5ff">Intel HDA · 75%</text>
+      <rect x="426" y="6" width="100" height="32" rx="6" fill="#00e5ff" stroke="#ffff00" stroke-width="2"/>
+      <text x="476" y="27" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#000000">Live</text>
+    </g>
+
+    <!-- Row 5: Disabled control demonstration -->
+    <g transform="translate(16, 440)">
+      <text x="12" y="28" class="sans" font-size="14" font-weight="600" fill="#b8b8b8">Camera preview</text>
+      <text x="176" y="28" class="sans" font-size="14" fill="#b8b8b8">Unavailable</text>
+      <rect x="426" y="6" width="100" height="32" rx="6" fill="#161616" stroke="#888888" stroke-width="2"/>
+      <text x="476" y="27" text-anchor="middle" class="sans" font-size="13" font-weight="600" fill="#b8b8b8">Off</text>
+    </g>
+
+    <!-- Footer WCAG AAA summary -->
+    <line x1="16" y1="498" x2="548" y2="498" stroke="#ffffff" stroke-width="1.5"/>
+    <text x="16" y="525" class="mono" font-size="12" fill="#5cff8a">WCAG 2.1 AAA verified · min contrast 7.80:1 · 3px focus ring</text>
+  </g>
+
+  <!-- Right window: Terminal (inactive, 2px #ffffff border) -->
+  <g transform="translate(652, 92)">
+    <rect x="0" y="0" width="572" height="476" rx="10" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+    <!-- Titlebar -->
+    <rect x="2" y="2" width="568" height="42" rx="8" fill="#121212"/>
+    <line x1="2" y1="44" x2="570" y2="44" stroke="#ffffff" stroke-width="2"/>
+    <text x="20" y="29" class="sans" font-size="15" font-weight="600" fill="#ffffff">Terminal</text>
+    <g transform="translate(468, 10)" stroke="#ffffff" stroke-width="2" fill="none">
+      <rect x="0" y="0" width="26" height="24" rx="4"/>
+      <line x1="7" y1="15" x2="19" y2="15"/>
+      <rect x="32" y="0" width="26" height="24" rx="4"/>
+      <rect x="39" y="6" width="12" height="12"/>
+      <rect x="64" y="0" width="26" height="24" rx="4"/>
+      <line x1="71" y1="6" x2="83" y2="18"/>
+      <line x1="83" y1="6" x2="71" y2="18"/>
+    </g>
+
+    <!-- Terminal content -->
+    <g transform="translate(20, 74)" class="mono" font-size="14">
+      <text y="0" fill="#d8d8d8">RustOS / VelaOS · kernel-v3 (x86_64 UEFI)</text>
+      <text y="24" fill="#d8d8d8">type 'help' for built-in commands</text>
+
+      <text y="62"><tspan fill="#00e5ff">rustos&gt; </tspan><tspan fill="#ffffff">sysinfo</tspan></text>
+      <text y="88" fill="#ffffff">OS:       VelaOS (kernel-v3, Tide GUI)</text>
+      <text y="112" fill="#ffffff">Arch:     x86_64 · 4 CPUs online (SMP AP ready)</text>
+      <text y="136" fill="#ffffff">Display:  1280×800 BGRX32 · High Contrast</text>
+      <text y="160" fill="#5cff8a">Contrast: WCAG AAA ≥ 7.80:1 (0 soft shadows)</text>
+
+      <text y="198"><tspan fill="#00e5ff">rustos&gt; </tspan><tspan fill="#ffffff">run demo.exe</tspan></text>
+      <text y="224" fill="#5cff8a">Hello from Ring 3 PE32+ fixture (exit 0 · 4 ms)</text>
+
+      <text y="262"><tspan fill="#00e5ff">rustos&gt; </tspan><tspan fill="#ffffff">theme --verify</tspan></text>
+      <text y="288" fill="#5cff8a">[ok] spacing::WINDOW_PAD_X = 16px across all windows</text>
+      <text y="312" fill="#5cff8a">[ok] 800×600 · 1280×800 · 1920×1080 hit targets valid</text>
+      <text y="336" fill="#ff7070">[warn] camera hardware unavailable (honest disabled UI)</text>
+
+      <text y="374"><tspan fill="#00e5ff">rustos&gt; </tspan><tspan fill="#ffffff">_</tspan></text>
+      <rect x="66" y="359" width="9" height="19" fill="#ffff00"/>
+    </g>
+  </g>
+
+  <!-- Bottom Taskbar (High Contrast: #000000 with 2px white top border) -->
+  <g transform="translate(0, 668)">
+    <rect width="1280" height="52" fill="#000000"/>
+    <line x1="0" y1="0" x2="1280" y2="0" stroke="#ffffff" stroke-width="2"/>
+
+    <!-- Start button with Tide two-sail mark -->
+    <g transform="translate(10, 6)">
+      <rect width="42" height="40" rx="6" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+      <polygon points="20,9 20,25 11,25" fill="#ffffff"/>
+      <polygon points="23,13 31,25 23,25" fill="#00e5ff"/>
+      <polygon points="10,27 32,27 27,31 15,31" fill="#ffffff"/>
+    </g>
+
+    <!-- Active task: Settings (selected in yellow focus accent) -->
+    <g transform="translate(66, 6)">
+      <rect width="164" height="40" rx="6" fill="#1a1a00" stroke="#ffff00" stroke-width="2"/>
+      <rect x="14" y="34" width="136" height="3" fill="#ffff00"/>
+      <text x="82" y="25" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#ffffff">System Settings</text>
+    </g>
+
+    <!-- Open task: Terminal -->
+    <g transform="translate(240, 6)">
+      <rect width="132" height="40" rx="6" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+      <text x="66" y="25" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#ffffff">Terminal</text>
+    </g>
+
+    <!-- Right system tray -->
+    <g transform="translate(1042, 6)">
+      <rect x="0" y="0" width="96" height="40" rx="6" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+      <text x="48" y="25" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#00e5ff">HC AAA</text>
+      <rect x="106" y="0" width="120" height="40" rx="6" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+      <text x="166" y="25" text-anchor="middle" class="mono" font-size="15" font-weight="700" fill="#ffffff">14:32</text>
+    </g>
+  </g>
+</svg>

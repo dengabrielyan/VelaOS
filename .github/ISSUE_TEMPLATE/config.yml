@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability Report
+    url: https://github.com/dengabrielyan/VelaOS/security/advisories/new
+    about: Report potential security vulnerabilities privately to the maintainer.
+  - name: Contributing Guide & DCO
+    url: https://github.com/dengabrielyan/VelaOS/blob/main/CONTRIBUTING.md
+    about: Read contribution rules, GPL-3.0-only licensing and Signed-off-by requirements.

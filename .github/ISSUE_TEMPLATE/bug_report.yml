@@ -1,0 +1,56 @@
+name: Bug Report
+description: Report a reproducible bug, kernel panic, GUI glitch or build failure in VelaOS
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug in **VelaOS**. Please search existing issues first and never include secrets, private keys or personal data.
+        For security vulnerabilities, use private Security Advisories instead of a public issue.
+  - type: dropdown
+    id: subsystem
+    attributes:
+      label: Subsystem
+      options:
+        - gui (Tide desktop, WM, apps)
+        - kernel-v3 / boot
+        - cpu / smp
+        - drivers / input / audio / usb
+        - net-stack / web-client / browser
+        - storage / home-fs / exchange
+        - process-vm / elf-user / user-abi / userland / ramfs
+        - tools / vm
+        - other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the observed behavior clearly and concisely.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce & commands
+      description: Include exact commands, QEMU flags (`--smp`, `--accel`, resolution) and commit hash.
+      placeholder: |
+        1. Commit: <git rev-parse --short HEAD>
+        2. Run: ./tools/rebuild-rustos.sh --qemu --smp 2
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or serial output
+      render: text

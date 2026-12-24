@@ -1,0 +1,28 @@
+name: Feature Request / Architecture Proposal
+description: Suggest an improvement, new GUI capability or architectural RFC for VelaOS
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to propose a focused feature or discuss an architectural change before opening a large pull request.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What user or engineering problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+      description: Outline the behavior, touched crates, invariants and `no_std` / bounded-memory considerations.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria & tests
+      description: How should the change be verified (host tests, QEMU smoke, visual checks)?
