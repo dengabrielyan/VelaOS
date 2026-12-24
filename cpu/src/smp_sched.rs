@@ -8,6 +8,12 @@
 //! per-CPU run queue and returns the next saved stack pointer; the actual
 //! register/stack switch is [`switch_context`].
 //!
+//! Each saved task context owns a 576-byte frame with a 16-byte aligned
+//! FXSAVE64 image (x87, MXCSR and XMM0..XMM15), six callee-saved general
+//! registers, padding and the resume return address. A fresh task returns
+//! through an internal trampoline which calls the task entry point with the
+//! SysV stack alignment normally produced by `call`.
+//!
 //! This module deliberately does not touch the legacy global single-core
 //! `sched.rs` state. The integration layer owns timer/IPI entry points and
 //! calls `schedule` + `switch_context` from the per-CPU interrupt/worker path.
@@ -20,7 +26,22 @@ use super::MAX_CPUS;
 
 pub const MAX_TASKS: usize = 64;
 pub const DEFAULT_QUANTUM_TICKS: u64 = 4;
-const FRAME_BYTES: usize = 56; // r15,r14,r13,r12,rbx,rbp,rip
+/// Total saved context frame in bytes.
+pub const FRAME_BYTES: usize = 576;
+/// Offset of the 16-byte aligned FXSAVE64 image inside a saved frame.
+pub const FXSAVE_OFFSET: usize = 0;
+/// Size of the FXSAVE64 image.
+pub const FXSAVE_BYTES: usize = 512;
+/// Offset of the six saved SysV callee-saved GPRs (r15,r14,r13,r12,rbx,rbp).
+pub const GPR_SAVE_OFFSET: usize = 512;
+/// Offset of the saved return address.
+pub const RETURN_ADDRESS_OFFSET: usize = 568;
+
+const _: () = assert!(FXSAVE_OFFSET == 0);
+const _: () = assert!(FXSAVE_BYTES == 512);
+const _: () = assert!(GPR_SAVE_OFFSET == FXSAVE_OFFSET + FXSAVE_BYTES);
+const _: () = assert!(RETURN_ADDRESS_OFFSET == GPR_SAVE_OFFSET + 48 + 8);
+const _: () = assert!(FRAME_BYTES == RETURN_ADDRESS_OFFSET + 8);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TaskId(pub u32);
@@ -143,51 +164,91 @@ impl<const CAP: usize> Default for RunQueue<CAP> {
     }
 }
 
+/// Internal entry used for freshly created tasks.
+///
+/// The context restore returns here with a 16-byte aligned stack pointer.
+/// Calling the actual task entry gives it the System V entry alignment
+/// (`RSP % 16 == 8`) exactly as if it had been reached by `call`.
+#[unsafe(naked)]
+unsafe extern "sysv64" fn task_entry_trampoline() -> ! {
+    naked_asm!("call r15", "ud2");
+}
+
 /// Build an initial task stack for [`switch_context`].
 ///
 /// Returns the saved RSP to hand to the first context switch. The synthetic
-/// frame follows System V `r15..rbp` restore order and makes the `ret` enter
-/// `entry` with `RSP % 16 == 8`.
+/// frame is laid out as:
+///
+/// * `[0..512]` — valid initial FXSAVE64 image (default x87 control word and
+///   MXCSR, all XMM registers cleared);
+/// * `[512..560]` — callee-saved GPR restore slots, with `r15` holding the
+///   task entry address;
+/// * `[560..568]` — padding;
+/// * `[568..576]` — return address of the internal entry trampoline.
+///
+/// The frame base is 16-byte aligned. After the restore and `ret`, the
+/// trampoline executes `call r15`, so the task entry observes `RSP % 16 == 8`.
 pub fn build_initial_stack(stack: &mut [u8], entry: fn() -> !) -> Option<u64> {
-    let bottom = stack.as_mut_ptr() as usize;
-    let top = (bottom.checked_add(stack.len())?) & !0xF;
-    if top <= bottom {
+    if entry as usize == 0 {
         return None;
     }
-    let rsp_init = top.checked_sub(FRAME_BYTES)? & !0xF;
-    if rsp_init < bottom || rsp_init.checked_add(FRAME_BYTES)? > top {
+    let bottom = stack.as_mut_ptr() as usize;
+    let top = (bottom.checked_add(stack.len())?) & !0xF;
+    let rsp_init = top.checked_sub(FRAME_BYTES)?;
+    if rsp_init < bottom || rsp_init % 16 != 0 {
         return None;
     }
     let start = rsp_init - bottom;
     let frame = &mut stack[start..start + FRAME_BYTES];
     frame.fill(0);
-    frame[48..56].copy_from_slice(&(entry as usize as u64).to_le_bytes());
+    // FXSAVE64 image: x87 control word and default MXCSR. The all-zero
+    // remainder clears the x87 tags and XMM0..XMM15.
+    frame[FXSAVE_OFFSET..FXSAVE_OFFSET + 2].copy_from_slice(&0x037fu16.to_le_bytes());
+    frame[FXSAVE_OFFSET + 24..FXSAVE_OFFSET + 28].copy_from_slice(&0x1f80u32.to_le_bytes());
+    // `r15` is consumed by `task_entry_trampoline`.
+    frame[GPR_SAVE_OFFSET..GPR_SAVE_OFFSET + 8]
+        .copy_from_slice(&(entry as usize as u64).to_le_bytes());
+    frame[RETURN_ADDRESS_OFFSET..RETURN_ADDRESS_OFFSET + 8]
+        .copy_from_slice(&(task_entry_trampoline as usize as u64).to_le_bytes());
     Some(rsp_init as u64)
 }
 
-/// Save the current callee-saved context and switch stacks.
+/// Save the current callee-saved GPR/FPU/SIMD context and switch stacks.
 ///
 /// # Safety
 /// `old_rsp` must point at a writable 64-bit slot; `new_rsp` must be a stack
 /// pointer created by [`build_initial_stack`] or a previous switch. Caller
-/// must be in ring 0 with the target stack mapped/exclusively owned.
+/// must be in ring 0 with the target stack mapped/exclusively owned, SSE
+/// state enabled (`CR4.OSFXSR`/`CR4.OSXMMEXCPT`), and the frame base aligned
+/// to 16 bytes. The explicit `sysv64` ABI keeps `old_rsp`/`new_rsp` in
+/// `rdi`/`rsi` on UEFI targets as well, where plain `extern "C"` is Win64.
+/// Interrupts must be disabled (or otherwise exclude a reentrant switch on
+/// the same CPU) while the context frame is being written/restored.
 #[unsafe(naked)]
-pub unsafe extern "C" fn switch_context(old_rsp: *mut u64, new_rsp: u64) {
+pub unsafe extern "sysv64" fn switch_context(old_rsp: *mut u64, new_rsp: u64) {
     naked_asm!(
-        "push rbp",
-        "push rbx",
-        "push r12",
-        "push r13",
-        "push r14",
-        "push r15",
+        // Entry RSP is 8 mod 16 (a normal `call` return address is at [rsp]).
+        // Subtract 568 (8 mod 16) so the new RSP is 16-byte aligned for
+        // FXSAVE64 and the original return address lands at offset 568.
+        "sub rsp, 568",
+        "fxsave64 [rsp]",
+        "mov [rsp + 512], r15",
+        "mov [rsp + 520], r14",
+        "mov [rsp + 528], r13",
+        "mov [rsp + 536], r12",
+        "mov [rsp + 544], rbx",
+        "mov [rsp + 552], rbp",
         "mov [rdi], rsp",
         "mov rsp, rsi",
+        "fxrstor64 [rsp]",
+        "add rsp, 512",
         "pop r15",
         "pop r14",
         "pop r13",
         "pop r12",
         "pop rbx",
         "pop rbp",
+        "add rsp, 8",
         "ret"
     );
 }

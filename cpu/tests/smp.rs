@@ -6,7 +6,7 @@
 //! here; parsing, layouts, atomics, protocol transitions and stub encodings are
 //! exercised on the host.
 
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier};
 use std::thread;
 use std::time::Duration;
@@ -24,7 +24,10 @@ use rustos_cpu::smp::percpu::{
     make_descriptor, CpuGdt, CpuLifecycle, CpuRole, CpuRuntimeInfo, CpuStack, PerCpu, PerCpuIdt,
     PerCpuTables, KERNEL_CODE, KERNEL_DATA, TSS_SELECTOR, USER_CODE, USER_DATA,
 };
-use rustos_cpu::smp::sched::{build_initial_stack, SmpScheduler, TaskState};
+use rustos_cpu::smp::sched::{
+    build_initial_stack, switch_context, SmpScheduler, TaskState, FRAME_BYTES, FXSAVE_BYTES,
+    FXSAVE_OFFSET, GPR_SAVE_OFFSET, RETURN_ADDRESS_OFFSET,
+};
 use rustos_cpu::smp::sync::{IrqSpinLock, Once, SpinLock, WorkItem, WorkQueue};
 use rustos_cpu::smp::tlb::{ShootdownError, TlbShootdown};
 use rustos_cpu::smp::topology::{
@@ -801,10 +804,37 @@ fn per_cpu_scheduler_round_robins_stacks_and_ticks() {
     let mut stack2 = [0u8; 1024];
     let rsp = build_initial_stack(&mut stack1, dummy_task).unwrap();
     assert_eq!(rsp % 16, 0);
-    assert_eq!((rsp + 56) % 16, 8);
     let offset = rsp as usize - stack1.as_ptr() as usize;
-    let entry = u64::from_le_bytes(stack1[offset + 48..offset + 56].try_into().unwrap());
+    let frame = &stack1[offset..offset + FRAME_BYTES];
+    let entry = u64::from_le_bytes(
+        frame[GPR_SAVE_OFFSET..GPR_SAVE_OFFSET + 8]
+            .try_into()
+            .unwrap(),
+    );
     assert_eq!(entry, dummy_task as *const () as usize as u64);
+    let return_address = u64::from_le_bytes(
+        frame[RETURN_ADDRESS_OFFSET..RETURN_ADDRESS_OFFSET + 8]
+            .try_into()
+            .unwrap(),
+    );
+    assert_ne!(return_address, 0);
+    assert_ne!(return_address, entry);
+    assert_eq!(
+        &frame[FXSAVE_OFFSET..FXSAVE_OFFSET + 2],
+        &0x037fu16.to_le_bytes()
+    );
+    assert_eq!(
+        &frame[FXSAVE_OFFSET + 24..FXSAVE_OFFSET + 28],
+        &0x1f80u32.to_le_bytes()
+    );
+    assert_eq!(
+        &frame[GPR_SAVE_OFFSET + 8..RETURN_ADDRESS_OFFSET - 8],
+        &[0u8; 40]
+    );
+    assert_eq!(
+        &frame[RETURN_ADDRESS_OFFSET - 8..RETURN_ADDRESS_OFFSET],
+        &[0u8; 8]
+    );
 
     let first = sched.spawn(1, &mut stack1, dummy_task).unwrap();
     let second = sched.spawn(1, &mut stack2, dummy_task).unwrap();
@@ -822,4 +852,113 @@ fn per_cpu_scheduler_round_robins_stacks_and_ticks() {
     assert!(!sched.on_tick(1));
     assert!(sched.on_tick(1));
     assert_eq!(sched.ticks(1), 2);
+}
+
+#[test]
+fn initial_smp_stack_has_a_clean_aligned_fxsave_image() {
+    let mut storage = [0xAAu8; 4096];
+    let stack = &mut storage[1..4095];
+    let rsp = build_initial_stack(stack, dummy_task).unwrap();
+    assert_eq!(rsp % 16, 0);
+    let offset = rsp as usize - stack.as_ptr() as usize;
+    assert!(offset + FRAME_BYTES <= stack.len());
+    let frame = &stack[offset..offset + FRAME_BYTES];
+    let mut expected_fx = [0u8; FXSAVE_BYTES];
+    expected_fx[..2].copy_from_slice(&0x037fu16.to_le_bytes());
+    expected_fx[24..28].copy_from_slice(&0x1f80u32.to_le_bytes());
+    assert_eq!(
+        &frame[FXSAVE_OFFSET..FXSAVE_OFFSET + FXSAVE_BYTES],
+        &expected_fx
+    );
+    assert_eq!(
+        &frame[GPR_SAVE_OFFSET..GPR_SAVE_OFFSET + 8],
+        &(dummy_task as usize as u64).to_le_bytes()
+    );
+    assert_eq!(storage[0], 0xAA);
+    assert_eq!(storage[4095], 0xAA);
+}
+
+#[test]
+fn tiny_smp_stack_is_rejected() {
+    let mut tiny = [0u8; 128];
+    assert_eq!(build_initial_stack(&mut tiny, dummy_task), None);
+    let mut ample = [0u8; FRAME_BYTES + 256];
+    assert!(build_initial_stack(&mut ample, dummy_task).is_some());
+}
+
+#[cfg(target_arch = "x86_64")]
+struct XmmRspSlot(core::cell::UnsafeCell<u64>);
+
+#[cfg(target_arch = "x86_64")]
+unsafe impl Sync for XmmRspSlot {}
+
+#[cfg(target_arch = "x86_64")]
+impl XmmRspSlot {
+    const fn new() -> Self {
+        Self(core::cell::UnsafeCell::new(0))
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+static XMM_MAIN_RSP: XmmRspSlot = XmmRspSlot::new();
+#[cfg(target_arch = "x86_64")]
+static XMM_TASK_RSP: XmmRspSlot = XmmRspSlot::new();
+#[cfg(target_arch = "x86_64")]
+static XMM_PHASE: AtomicU32 = AtomicU32::new(0);
+
+#[cfg(target_arch = "x86_64")]
+const MAIN_XMM_1: u64 = 0x1122_3344_5566_7788;
+#[cfg(target_arch = "x86_64")]
+const MAIN_XMM_2: u64 = 0x8877_6655_4433_2211;
+#[cfg(target_arch = "x86_64")]
+const TASK_XMM_1: u64 = 0xdead_beef_cafe_babe;
+#[cfg(target_arch = "x86_64")]
+const TASK_XMM_2: u64 = 0x0123_4567_89ab_cdef;
+
+#[cfg(target_arch = "x86_64")]
+#[unsafe(naked)]
+unsafe extern "sysv64" fn switch_with_xmm0(old_rsp: *mut u64, new_rsp: u64, value: u64) -> u64 {
+    core::arch::naked_asm!(
+        "movq xmm0, rdx",
+        "sub rsp, 8",
+        "call {switch}",
+        "add rsp, 8",
+        "movq rax, xmm0",
+        "ret",
+        switch = sym switch_context,
+    );
+}
+
+#[cfg(target_arch = "x86_64")]
+fn xmm_task_entry() -> ! {
+    assert_eq!(XMM_PHASE.load(Ordering::Acquire), 0);
+    XMM_PHASE.store(1, Ordering::Release);
+    let main_rsp = unsafe { *XMM_MAIN_RSP.0.get() };
+    let restored = unsafe { switch_with_xmm0(XMM_TASK_RSP.0.get(), main_rsp, TASK_XMM_1) };
+    assert_eq!(restored, TASK_XMM_1);
+    assert_eq!(XMM_PHASE.load(Ordering::Acquire), 1);
+    XMM_PHASE.store(2, Ordering::Release);
+    let main_rsp = unsafe { *XMM_MAIN_RSP.0.get() };
+    let _ = unsafe { switch_with_xmm0(XMM_TASK_RSP.0.get(), main_rsp, TASK_XMM_2) };
+    loop {
+        core::hint::spin_loop();
+    }
+}
+
+#[test]
+#[cfg(target_arch = "x86_64")]
+fn switch_context_preserves_xmm_across_tasks() {
+    XMM_PHASE.store(0, Ordering::Release);
+    let mut task_stack = [0u8; 4096];
+    let task_rsp = build_initial_stack(&mut task_stack, xmm_task_entry).unwrap();
+    let restored_main = unsafe { switch_with_xmm0(XMM_MAIN_RSP.0.get(), task_rsp, MAIN_XMM_1) };
+    assert_eq!(restored_main, MAIN_XMM_1);
+    assert_eq!(XMM_PHASE.load(Ordering::Acquire), 1);
+
+    let task_resume = unsafe { *XMM_TASK_RSP.0.get() };
+    assert_ne!(task_resume, 0);
+    assert_eq!(task_resume % 16, 0);
+    let restored_main2 = unsafe { switch_with_xmm0(XMM_MAIN_RSP.0.get(), task_resume, MAIN_XMM_2) };
+    assert_eq!(restored_main2, MAIN_XMM_2);
+    assert_eq!(XMM_PHASE.load(Ordering::Acquire), 2);
 }

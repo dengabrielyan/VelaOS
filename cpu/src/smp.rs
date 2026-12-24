@@ -74,5 +74,6 @@ pub use tlb::{
 };
 pub use sched::{
     build_initial_stack, switch_context, RunQueue, SchedError, SmpScheduler, TaskId, TaskState,
-    DEFAULT_QUANTUM_TICKS, MAX_TASKS,
+    DEFAULT_QUANTUM_TICKS, FRAME_BYTES, FXSAVE_BYTES, FXSAVE_OFFSET, GPR_SAVE_OFFSET, MAX_TASKS,
+    RETURN_ADDRESS_OFFSET,
 };
