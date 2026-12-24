@@ -1,0 +1,25 @@
+[package]
+name = "rustos-kernel-pe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "RustOS kernel with native in-kernel PE32+ execution (demo.exe in ring 0)"
+
+[[bin]]
+name = "rustos-kernel-pe"
+path = "src/main.rs"
+
+[dependencies]
+# Local path dependency only: the kernel-context PE32+ executor (which in turn
+# depends on the local pe-loader). No external crates.
+rustos-kexec = { path = "../kexec" }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

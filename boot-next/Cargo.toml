@@ -1,0 +1,18 @@
+[package]
+name = "rustos-bootmenu-next"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "rustos-bootmenu-next"
+path = "src/main.rs"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

@@ -1,0 +1,23 @@
+[package]
+name = "rustos-data-disk"
+version = "0.1.0"
+edition = "2021"
+description = "RustOS no_std modern-PCI virtio-blk driver for the validated 8 MiB RUSTHOME data disk"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+rustos-virtio-input = { path = "../virtio-input" }
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

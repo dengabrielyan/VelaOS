@@ -1,0 +1,27 @@
+[package]
+name = "rustos-vfs"
+version = "0.1.0"
+edition = "2021"
+description = "RustOS VFS/path layer over the read-only AHCI+FAT32 storage stack (no_std, zero external crates)"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[workspace]
+members = ["selftest"]
+default-members = ["."]
+
+[dependencies]
+rustos-storage = { path = "../storage" }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

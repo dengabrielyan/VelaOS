@@ -1,0 +1,29 @@
+[package]
+name = "rustos-pe-kernel"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.1"
+description = "Kernel-embeddable ring 3 PE service for RustOS: runs a Windows PE through a host-provided GDT/TSS/IDT/page tables"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+trace-syscalls = []
+
+[dependencies]
+rustos-pe-loader = { path = "../pe-loader" }
+rustos-win-runtime = { path = "../win-runtime" }
+rustos-win-gui = { path = "../win-gui" }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

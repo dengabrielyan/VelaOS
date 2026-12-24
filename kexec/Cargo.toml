@@ -1,0 +1,24 @@
+[package]
+name = "rustos-kexec"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.1"
+description = "no_std PE32+ executor for a post-UEFI RustOS kernel context"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+rustos-pe-loader = { path = "../pe-loader" }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

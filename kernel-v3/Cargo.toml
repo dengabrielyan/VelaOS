@@ -1,0 +1,71 @@
+[package]
+name = "rustos-kernel-v3"
+version = "0.3.0"
+edition = "2024"
+publish = false
+description = "RustOS Stage-1 unified kernel core: own page tables, rustos-cpu preemptive scheduler, framebuffer console and shell"
+
+[lib]
+name = "rustos_kernel_v3"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rustos-kernel-v3"
+path = "src/main.rs"
+test = false
+required-features = ["uefi"]
+
+[dependencies]
+rustos-data-disk = { path = "../data-disk", optional = true }
+rustos-memory-core = { path = "memory-core" }
+rustos-process-vm = { path = "../process-vm" }
+rustos-virtio-input = { path = "../virtio-input", optional = true }
+rustos-drivers = { path = "../drivers" }
+rustos-net-device = { path = "../net-device", optional = true }
+rustos-audio = { path = "../audio" }
+rustos-capture = { path = "../capture" }
+rustos-net-stack = { path = "../net-stack", optional = true }
+rustos-wifi = { path = "../wifi", features = ["drivers"] }
+rustos-exchange = { path = "../exchange", optional = true }
+rustos-web-client = { path = "../web-client", optional = true }
+rustos-usb = { path = "../usb", optional = true }
+# Local path dependencies only: the authoritative CPU layer, the text
+# console, the reusable shell engine and the read-only storage/VFS stack.
+# All of them are no_std with no external crates.
+rustos-cpu = { path = "../cpu" }
+rustos-console = { path = "../console" }
+rustos-shell = { path = "../shell" }
+rustos-storage = { path = "../storage" }
+rustos-vfs = { path = "../vfs" }
+rustos-pe-kernel = { path = "../pe-kernel" }
+rustos-pe-loader = { path = "../pe-loader" }
+# The GUI foundation (compositor, window manager, widgets, PS/2 decoders).
+# Only the `gui` kernel mode uses it; the text console stays independent.
+rustos-gui = { path = "../gui" }
+
+[features]
+# The UEFI kernel binary. The library half (allocators, paging, shell parser,
+# console-sink trait, preemption evidence) builds and tests on the host.
+uefi = []
+# RustOS Desktop MVP: the GUI desktop over the GOP framebuffer (implies the
+# UEFI binary). `run.sh` builds without it, `run-gui.sh` with it.
+gui = [
+    "uefi",
+    "dep:rustos-data-disk",
+    "dep:rustos-virtio-input",
+    "dep:rustos-net-device",
+    "dep:rustos-net-stack",
+    "dep:rustos-exchange",
+    "dep:rustos-web-client",
+    "dep:rustos-usb",
+]
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

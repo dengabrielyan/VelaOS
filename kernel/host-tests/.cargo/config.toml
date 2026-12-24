@@ -1,0 +1,4 @@
+# The parent crate is configured for the UEFI target; these tests run on the
+# Linux host, so override that here.
+[build]
+target = "x86_64-unknown-linux-gnu"

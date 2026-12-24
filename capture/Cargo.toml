@@ -1,0 +1,22 @@
+[package]
+name = "rustos-capture"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "RustOS capture core: explicit-enable PCM/WAV recording through an audio controller and UVC camera preview over USB"
+
+[lib]
+name = "rustos_capture"
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

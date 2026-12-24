@@ -1,0 +1,27 @@
+[package]
+name = "rustos-wifi"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "RustOS WLAN identification, AX200 bring-up core, virtual WLAN model and network properties (no_std)"
+
+[lib]
+name = "rustos_wifi"
+path = "src/lib.rs"
+
+[features]
+default = []
+drivers = ["dep:rustos-drivers"]
+
+[dependencies]
+rustos-drivers = { path = "../drivers", optional = true }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

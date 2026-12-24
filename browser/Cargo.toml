@@ -1,0 +1,35 @@
+[package]
+name = "rustos-browser"
+version = "0.1.0"
+edition = "2021"
+description = "Embeddable no_std web browser widget and download manager for RustOS"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = []
+web-client = ["dep:rustos-web-client"]
+
+[dependencies]
+rustos-console = { path = "../console" }
+rustos-type = { path = "../type" }
+rustos-web-client = { path = "../web-client", optional = true }
+
+[dev-dependencies]
+rustos-web-client = { path = "../web-client" }
+
+# Standalone: not part of a parent workspace.
+[workspace]
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

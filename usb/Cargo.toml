@@ -1,0 +1,16 @@
+[package]
+name = "rustos-usb"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "RustOS native xHCI controller, USB descriptors, HID and minimal UVC transport"
+
+[lib]
+name = "rustos_usb"
+path = "src/lib.rs"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1

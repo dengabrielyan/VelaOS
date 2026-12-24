@@ -1,0 +1,827 @@
+{
+  "name": "RustOS UI Lab icon set",
+  "version": "1.0.0",
+  "grid": [
+    24,
+    24
+  ],
+  "format": "8-bit coverage (alpha), row-major, top-left origin",
+  "glyph_count": 29,
+  "bytes_per_glyph": 576,
+  "total_data_bytes": 16704,
+  "stroke_range_px": [
+    1.75,
+    2.0
+  ],
+  "reference_tint": "#F4EFE6",
+  "groups": {
+    "core": "#FF8D5C",
+    "files": "#82CBFF",
+    "devices": "#7EE0BE",
+    "nav": "#FFD37A"
+  },
+  "glyphs": [
+    {
+      "index": 0,
+      "name": "launcher",
+      "aliases": [
+        "grid",
+        "apps"
+      ],
+      "primary_alias": "grid",
+      "group": "core",
+      "stroke_px": 1.9,
+      "svg": "svg/launcher.svg",
+      "mask": "masks/launcher.alpha",
+      "png": {
+        "16": "png/16/launcher.png",
+        "20": "png/20/launcher.png",
+        "24": "png/24/launcher.png",
+        "256": "png/hi-res/launcher.png"
+      },
+      "bytes": 576,
+      "sha256": "9d3ce779b057401d16e5098b2fc9083701b915b5f1df544827642bdcb890154b",
+      "ink_sum": 51649,
+      "ink_ratio": 0.3516,
+      "bbox": [
+        2,
+        2,
+        21,
+        21
+      ]
+    },
+    {
+      "index": 1,
+      "name": "files",
+      "aliases": [
+        "folder",
+        "file-manager"
+      ],
+      "primary_alias": "folder",
+      "group": "files",
+      "stroke_px": 1.85,
+      "svg": "svg/files.svg",
+      "mask": "masks/files.alpha",
+      "png": {
+        "16": "png/16/files.png",
+        "20": "png/20/files.png",
+        "24": "png/24/files.png",
+        "256": "png/hi-res/files.png"
+      },
+      "bytes": 576,
+      "sha256": "5cb597be09be74e990792b2d02575ee4be5a925b1f3fd9b22e30353f7d7d7063",
+      "ink_sum": 27685,
+      "ink_ratio": 0.1885,
+      "bbox": [
+        2,
+        4,
+        21,
+        19
+      ]
+    },
+    {
+      "index": 2,
+      "name": "terminal",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "core",
+      "stroke_px": 2,
+      "svg": "svg/terminal.svg",
+      "mask": "masks/terminal.alpha",
+      "png": {
+        "16": "png/16/terminal.png",
+        "20": "png/20/terminal.png",
+        "24": "png/24/terminal.png",
+        "256": "png/hi-res/terminal.png"
+      },
+      "bytes": 576,
+      "sha256": "c33efc13bf737d7f454716a789764f9f993b5dd705f1340bf7e0109bd581be31",
+      "ink_sum": 12566,
+      "ink_ratio": 0.0856,
+      "bbox": [
+        3,
+        5,
+        20,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "name": "settings",
+      "aliases": [
+        "gear",
+        "preferences"
+      ],
+      "primary_alias": "gear",
+      "group": "devices",
+      "stroke_px": 1.75,
+      "svg": "svg/settings.svg",
+      "mask": "masks/settings.alpha",
+      "png": {
+        "16": "png/16/settings.png",
+        "20": "png/20/settings.png",
+        "24": "png/24/settings.png",
+        "256": "png/hi-res/settings.png"
+      },
+      "bytes": 576,
+      "sha256": "ff8343b20caf635d1b67e6f71a65eb027cc55bd91b0e2f3c65e38c364e430b95",
+      "ink_sum": 36743,
+      "ink_ratio": 0.2502,
+      "bbox": [
+        2,
+        2,
+        21,
+        21
+      ]
+    },
+    {
+      "index": 4,
+      "name": "about",
+      "aliases": [
+        "info",
+        "information"
+      ],
+      "primary_alias": "info",
+      "group": "devices",
+      "stroke_px": 1.9,
+      "svg": "svg/about.svg",
+      "mask": "masks/about.alpha",
+      "png": {
+        "16": "png/16/about.png",
+        "20": "png/20/about.png",
+        "24": "png/24/about.png",
+        "256": "png/hi-res/about.png"
+      },
+      "bytes": 576,
+      "sha256": "584af65b141555f312333467c049a0afda0b90676b7e638a31944b88bc824ac6",
+      "ink_sum": 30390,
+      "ink_ratio": 0.2069,
+      "bbox": [
+        2,
+        2,
+        21,
+        21
+      ]
+    },
+    {
+      "index": 5,
+      "name": "search",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "core",
+      "stroke_px": 2,
+      "svg": "svg/search.svg",
+      "mask": "masks/search.alpha",
+      "png": {
+        "16": "png/16/search.png",
+        "20": "png/20/search.png",
+        "24": "png/24/search.png",
+        "256": "png/hi-res/search.png"
+      },
+      "bytes": 576,
+      "sha256": "0ca4c8858307e5b12b712cbd4df4029832a4b1ef2203776a68fe36d663f88bf9",
+      "ink_sum": 23817,
+      "ink_ratio": 0.1622,
+      "bbox": [
+        3,
+        3,
+        21,
+        21
+      ]
+    },
+    {
+      "index": 6,
+      "name": "power",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "core",
+      "stroke_px": 2,
+      "svg": "svg/power.svg",
+      "mask": "masks/power.alpha",
+      "png": {
+        "16": "png/16/power.png",
+        "20": "png/20/power.png",
+        "24": "png/24/power.png",
+        "256": "png/hi-res/power.png"
+      },
+      "bytes": 576,
+      "sha256": "23d9950a38a47655fe74d57625398d65af3d6ef6787f1b6818014999dc503bf6",
+      "ink_sum": 25111,
+      "ink_ratio": 0.171,
+      "bbox": [
+        2,
+        2,
+        21,
+        21
+      ]
+    },
+    {
+      "index": 7,
+      "name": "volume",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "core",
+      "stroke_px": 1.9,
+      "svg": "svg/volume.svg",
+      "mask": "masks/volume.alpha",
+      "png": {
+        "16": "png/16/volume.png",
+        "20": "png/20/volume.png",
+        "24": "png/24/volume.png",
+        "256": "png/hi-res/volume.png"
+      },
+      "bytes": 576,
+      "sha256": "3a1e9edb816b3620af89a00bd1038b92adef3f95f71fa760776418a15468159b",
+      "ink_sum": 31829,
+      "ink_ratio": 0.2167,
+      "bbox": [
+        2,
+        4,
+        21,
+        19
+      ]
+    },
+    {
+      "index": 8,
+      "name": "display",
+      "aliases": [
+        "screen",
+        "monitor"
+      ],
+      "primary_alias": "screen",
+      "group": "devices",
+      "stroke_px": 1.9,
+      "svg": "svg/display.svg",
+      "mask": "masks/display.alpha",
+      "png": {
+        "16": "png/16/display.png",
+        "20": "png/20/display.png",
+        "24": "png/24/display.png",
+        "256": "png/hi-res/display.png"
+      },
+      "bytes": 576,
+      "sha256": "150b98e8fb191032d1739fa2fefa8e6b29679f8aeb22df078d2c9c7af7f44a71",
+      "ink_sum": 33678,
+      "ink_ratio": 0.2293,
+      "bbox": [
+        2,
+        2,
+        21,
+        21
+      ]
+    },
+    {
+      "index": 9,
+      "name": "chevron-right",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "nav",
+      "stroke_px": 2,
+      "svg": "svg/chevron-right.svg",
+      "mask": "masks/chevron-right.alpha",
+      "png": {
+        "16": "png/16/chevron-right.png",
+        "20": "png/20/chevron-right.png",
+        "24": "png/24/chevron-right.png",
+        "256": "png/hi-res/chevron-right.png"
+      },
+      "bytes": 576,
+      "sha256": "c8d84d882424e0e3c613604fd36be4baa7860f1a938decb6af12bb2aa46f0636",
+      "ink_sum": 9989,
+      "ink_ratio": 0.068,
+      "bbox": [
+        7,
+        4,
+        16,
+        19
+      ]
+    },
+    {
+      "index": 10,
+      "name": "chevron-down",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "nav",
+      "stroke_px": 2,
+      "svg": "svg/chevron-down.svg",
+      "mask": "masks/chevron-down.alpha",
+      "png": {
+        "16": "png/16/chevron-down.png",
+        "20": "png/20/chevron-down.png",
+        "24": "png/24/chevron-down.png",
+        "256": "png/hi-res/chevron-down.png"
+      },
+      "bytes": 576,
+      "sha256": "3c8f0aaa6f48de598ca17b09460c627dacc0d8879de1e1bf74840b67d132879d",
+      "ink_sum": 9999,
+      "ink_ratio": 0.0681,
+      "bbox": [
+        4,
+        8,
+        19,
+        16
+      ]
+    },
+    {
+      "index": 11,
+      "name": "close",
+      "aliases": [
+        "x"
+      ],
+      "primary_alias": null,
+      "group": "nav",
+      "stroke_px": 2,
+      "svg": "svg/close.svg",
+      "mask": "masks/close.alpha",
+      "png": {
+        "16": "png/16/close.png",
+        "20": "png/20/close.png",
+        "24": "png/24/close.png",
+        "256": "png/hi-res/close.png"
+      },
+      "bytes": 576,
+      "sha256": "1edcf734606b875f9ed94bf1d6698a7c80f6287b830e9d4ff713dc07fa3ccd5a",
+      "ink_sum": 17528,
+      "ink_ratio": 0.1193,
+      "bbox": [
+        5,
+        5,
+        18,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "name": "minimize",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "nav",
+      "stroke_px": 2,
+      "svg": "svg/minimize.svg",
+      "mask": "masks/minimize.alpha",
+      "png": {
+        "16": "png/16/minimize.png",
+        "20": "png/20/minimize.png",
+        "24": "png/24/minimize.png",
+        "256": "png/hi-res/minimize.png"
+      },
+      "bytes": 576,
+      "sha256": "298711d0704ec07fab1aa211db50f63ffdc76a7a73733a88b4a4e82ea89101dc",
+      "ink_sum": 7392,
+      "ink_ratio": 0.0503,
+      "bbox": [
+        4,
+        11,
+        19,
+        12
+      ]
+    },
+    {
+      "index": 13,
+      "name": "maximize",
+      "aliases": [
+        "maximise"
+      ],
+      "primary_alias": null,
+      "group": "nav",
+      "stroke_px": 2,
+      "svg": "svg/maximize.svg",
+      "mask": "masks/maximize.alpha",
+      "png": {
+        "16": "png/16/maximize.png",
+        "20": "png/20/maximize.png",
+        "24": "png/24/maximize.png",
+        "256": "png/hi-res/maximize.png"
+      },
+      "bytes": 576,
+      "sha256": "02c369ad4c58a537f1c180119f3aecc0cf490f1a8ab767c9c63feebe67a2813d",
+      "ink_sum": 25735,
+      "ink_ratio": 0.1752,
+      "bbox": [
+        4,
+        4,
+        19,
+        19
+      ]
+    },
+    {
+      "index": 14,
+      "name": "restore",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "nav",
+      "stroke_px": 1.9,
+      "svg": "svg/restore.svg",
+      "mask": "masks/restore.alpha",
+      "png": {
+        "16": "png/16/restore.png",
+        "20": "png/20/restore.png",
+        "24": "png/24/restore.png",
+        "256": "png/hi-res/restore.png"
+      },
+      "bytes": 576,
+      "sha256": "38f57e9d30c81aa0e440e39ed8fc6328e0bb018c1665889f8a14a7bd01b1c4d5",
+      "ink_sum": 31237,
+      "ink_ratio": 0.2127,
+      "bbox": [
+        3,
+        4,
+        20,
+        20
+      ]
+    },
+    {
+      "index": 15,
+      "name": "home",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "files",
+      "stroke_px": 1.9,
+      "svg": "svg/home.svg",
+      "mask": "masks/home.alpha",
+      "png": {
+        "16": "png/16/home.png",
+        "20": "png/20/home.png",
+        "24": "png/24/home.png",
+        "256": "png/hi-res/home.png"
+      },
+      "bytes": 576,
+      "sha256": "eacc26d1aad4f9fc5ad0ec090a4d130c776185bff122c0e0338c519a8192720d",
+      "ink_sum": 34624,
+      "ink_ratio": 0.2357,
+      "bbox": [
+        2,
+        2,
+        21,
+        21
+      ]
+    },
+    {
+      "index": 16,
+      "name": "documents",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "files",
+      "stroke_px": 1.8,
+      "svg": "svg/documents.svg",
+      "mask": "masks/documents.alpha",
+      "png": {
+        "16": "png/16/documents.png",
+        "20": "png/20/documents.png",
+        "24": "png/24/documents.png",
+        "256": "png/hi-res/documents.png"
+      },
+      "bytes": 576,
+      "sha256": "2820aff2f89afd85f5ef788305cd5eefd67d331c5afadaf766d984cbd69b7c24",
+      "ink_sum": 40784,
+      "ink_ratio": 0.2777,
+      "bbox": [
+        3,
+        2,
+        20,
+        21
+      ]
+    },
+    {
+      "index": 17,
+      "name": "downloads",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "files",
+      "stroke_px": 2,
+      "svg": "svg/downloads.svg",
+      "mask": "masks/downloads.alpha",
+      "png": {
+        "16": "png/16/downloads.png",
+        "20": "png/20/downloads.png",
+        "24": "png/24/downloads.png",
+        "256": "png/hi-res/downloads.png"
+      },
+      "bytes": 576,
+      "sha256": "295c5a84ce4a3b4c51357669582fc821a72bb43558cd136db150cc7bdf1dad2d",
+      "ink_sum": 24854,
+      "ink_ratio": 0.1692,
+      "bbox": [
+        3,
+        2,
+        20,
+        21
+      ]
+    },
+    {
+      "index": 18,
+      "name": "trash",
+      "aliases": [
+        "delete",
+        "bin"
+      ],
+      "primary_alias": null,
+      "group": "files",
+      "stroke_px": 1.9,
+      "svg": "svg/trash.svg",
+      "mask": "masks/trash.alpha",
+      "png": {
+        "16": "png/16/trash.png",
+        "20": "png/20/trash.png",
+        "24": "png/24/trash.png",
+        "256": "png/hi-res/trash.png"
+      },
+      "bytes": 576,
+      "sha256": "faadd99555ff873d95e7859635e43cf2643530d7813a1cd23e714774e2ac190b",
+      "ink_sum": 34809,
+      "ink_ratio": 0.237,
+      "bbox": [
+        3,
+        3,
+        20,
+        21
+      ]
+    },
+    {
+      "index": 19,
+      "name": "file-text",
+      "aliases": [
+        "file",
+        "document"
+      ],
+      "primary_alias": null,
+      "group": "files",
+      "stroke_px": 1.85,
+      "svg": "svg/file-text.svg",
+      "mask": "masks/file-text.alpha",
+      "png": {
+        "16": "png/16/file-text.png",
+        "20": "png/20/file-text.png",
+        "24": "png/24/file-text.png",
+        "256": "png/hi-res/file-text.png"
+      },
+      "bytes": 576,
+      "sha256": "0c7a31d16f5fe95712c6a827224465700885e2afe0f2ca62a9f6ca4ba49810bd",
+      "ink_sum": 39052,
+      "ink_ratio": 0.2659,
+      "bbox": [
+        4,
+        2,
+        19,
+        21
+      ]
+    },
+    {
+      "index": 20,
+      "name": "cpu",
+      "aliases": [
+        "chip",
+        "processor"
+      ],
+      "primary_alias": "chip",
+      "group": "devices",
+      "stroke_px": 1.75,
+      "svg": "svg/cpu.svg",
+      "mask": "masks/cpu.alpha",
+      "png": {
+        "16": "png/16/cpu.png",
+        "20": "png/20/cpu.png",
+        "24": "png/24/cpu.png",
+        "256": "png/hi-res/cpu.png"
+      },
+      "bytes": 576,
+      "sha256": "aa4f42b3c0a645f8611a5cb27460c340d47c53f0de38eaccef1112f9b0362888",
+      "ink_sum": 42911,
+      "ink_ratio": 0.2922,
+      "bbox": [
+        2,
+        2,
+        21,
+        21
+      ]
+    },
+    {
+      "index": 21,
+      "name": "mouse",
+      "aliases": [
+        "pointer"
+      ],
+      "primary_alias": null,
+      "group": "devices",
+      "stroke_px": 1.9,
+      "svg": "svg/mouse.svg",
+      "mask": "masks/mouse.alpha",
+      "png": {
+        "16": "png/16/mouse.png",
+        "20": "png/20/mouse.png",
+        "24": "png/24/mouse.png",
+        "256": "png/hi-res/mouse.png"
+      },
+      "bytes": 576,
+      "sha256": "a6b6f835b25ceff27db903090e589332ec6da3f0733a66da6090b567aac8dfac",
+      "ink_sum": 25966,
+      "ink_ratio": 0.1768,
+      "bbox": [
+        5,
+        2,
+        18,
+        21
+      ]
+    },
+    {
+      "index": 22,
+      "name": "check",
+      "aliases": [
+        "ok",
+        "tick"
+      ],
+      "primary_alias": null,
+      "group": "nav",
+      "stroke_px": 2,
+      "svg": "svg/check.svg",
+      "mask": "masks/check.alpha",
+      "png": {
+        "16": "png/16/check.png",
+        "20": "png/20/check.png",
+        "24": "png/24/check.png",
+        "256": "png/hi-res/check.png"
+      },
+      "bytes": 576,
+      "sha256": "0c8c8951c2eb51cd748d4d47ce2c0d98c6d9f89ec541e4396a9c180d5cd417d8",
+      "ink_sum": 11490,
+      "ink_ratio": 0.0782,
+      "bbox": [
+        3,
+        6,
+        20,
+        18
+      ]
+    },
+    {
+      "index": 23,
+      "name": "warning",
+      "aliases": [
+        "alert",
+        "caution"
+      ],
+      "primary_alias": null,
+      "group": "nav",
+      "stroke_px": 1.9,
+      "svg": "svg/warning.svg",
+      "mask": "masks/warning.alpha",
+      "png": {
+        "16": "png/16/warning.png",
+        "20": "png/20/warning.png",
+        "24": "png/24/warning.png",
+        "256": "png/hi-res/warning.png"
+      },
+      "bytes": 576,
+      "sha256": "8382f2071c0e60d416ea0d09d783093b7f99b50ef151f27a66ab75946474041c",
+      "ink_sum": 27359,
+      "ink_ratio": 0.1863,
+      "bbox": [
+        2,
+        4,
+        21,
+        20
+      ]
+    },
+    {
+      "index": 24,
+      "name": "arrow-back",
+      "aliases": [
+        "arrow-left",
+        "back"
+      ],
+      "primary_alias": null,
+      "group": "nav",
+      "stroke_px": 2,
+      "svg": "svg/arrow-back.svg",
+      "mask": "masks/arrow-back.alpha",
+      "png": {
+        "16": "png/16/arrow-back.png",
+        "20": "png/20/arrow-back.png",
+        "24": "png/24/arrow-back.png",
+        "256": "png/hi-res/arrow-back.png"
+      },
+      "bytes": 576,
+      "sha256": "c3dc331350618e71080da7725259a4526378bef7fa028d28d7f1b5cbf95073f2",
+      "ink_sum": 15718,
+      "ink_ratio": 0.107,
+      "bbox": [
+        3,
+        5,
+        20,
+        18
+      ]
+    },
+    {
+      "index": 25,
+      "name": "arrow-forward",
+      "aliases": [
+        "arrow-right",
+        "forward"
+      ],
+      "primary_alias": null,
+      "group": "nav",
+      "stroke_px": 2,
+      "svg": "svg/arrow-forward.svg",
+      "mask": "masks/arrow-forward.alpha",
+      "png": {
+        "16": "png/16/arrow-forward.png",
+        "20": "png/20/arrow-forward.png",
+        "24": "png/24/arrow-forward.png",
+        "256": "png/hi-res/arrow-forward.png"
+      },
+      "bytes": 576,
+      "sha256": "c1a08f32dd41da4a89058e4daa783fc5c0ef25139b2318746d6f7be8a5781589",
+      "ink_sum": 15721,
+      "ink_ratio": 0.107,
+      "bbox": [
+        3,
+        5,
+        20,
+        18
+      ]
+    },
+    {
+      "index": 26,
+      "name": "arrow-up",
+      "aliases": [],
+      "primary_alias": null,
+      "group": "nav",
+      "stroke_px": 2,
+      "svg": "svg/arrow-up.svg",
+      "mask": "masks/arrow-up.alpha",
+      "png": {
+        "16": "png/16/arrow-up.png",
+        "20": "png/20/arrow-up.png",
+        "24": "png/24/arrow-up.png",
+        "256": "png/hi-res/arrow-up.png"
+      },
+      "bytes": 576,
+      "sha256": "97136c90c3c0371fa3550629c43548af792a886fc28b1ab42a198f864985f466",
+      "ink_sum": 15741,
+      "ink_ratio": 0.1072,
+      "bbox": [
+        5,
+        3,
+        18,
+        20
+      ]
+    },
+    {
+      "index": 27,
+      "name": "desktop",
+      "aliases": [
+        "workspace",
+        "overview"
+      ],
+      "primary_alias": null,
+      "group": "devices",
+      "stroke_px": 1.9,
+      "svg": "svg/desktop.svg",
+      "mask": "masks/desktop.alpha",
+      "png": {
+        "16": "png/16/desktop.png",
+        "20": "png/20/desktop.png",
+        "24": "png/24/desktop.png",
+        "256": "png/hi-res/desktop.png"
+      },
+      "bytes": 576,
+      "sha256": "a363485542eebfaf1517a05696ec171e5067e1a082fed5a6d67e9dd65c2189f5",
+      "ink_sum": 52668,
+      "ink_ratio": 0.3586,
+      "bbox": [
+        2,
+        3,
+        21,
+        20
+      ]
+    },
+    {
+      "index": 28,
+      "name": "app-window",
+      "aliases": [
+        "window",
+        "application"
+      ],
+      "primary_alias": null,
+      "group": "devices",
+      "stroke_px": 1.9,
+      "svg": "svg/app-window.svg",
+      "mask": "masks/app-window.alpha",
+      "png": {
+        "16": "png/16/app-window.png",
+        "20": "png/20/app-window.png",
+        "24": "png/24/app-window.png",
+        "256": "png/hi-res/app-window.png"
+      },
+      "bytes": 576,
+      "sha256": "4ed0f2994bf6e50b25e12b855940f8a44be9f379700e9d8cf92c8439bb1811f6",
+      "ink_sum": 40574,
+      "ink_ratio": 0.2762,
+      "bbox": [
+        2,
+        3,
+        21,
+        20
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+[package]
+name = "rustos-ui-preview"
+version = "0.1.0"
+edition = "2021"
+description = "Host-side PPM screenshot renderer for the RustOS Lumen desktop"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "rustos-ui-preview"
+path = "src/main.rs"
+
+[dependencies]
+rustos-console = { path = "../../console" }
+rustos-gui = { path = "../../gui" }

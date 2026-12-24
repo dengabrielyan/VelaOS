@@ -1,0 +1,21 @@
+[package]
+name = "rustos-mouse"
+version = "0.1.0"
+edition = "2021"
+description = "RustOS PS/2 mouse driver: i8042 aux-port bring-up, packet parser and IRQ12 support (no_std, zero dependencies)"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+lto = true
+strip = true
+
+[profile.dev]
+panic = "abort"

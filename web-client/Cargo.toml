@@ -1,0 +1,27 @@
+[package]
+name = "rustos-web-client"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "RustOS guest HTTP/HTTPS client with WebPKI TLS verification"
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "rustos_web_client"
+path = "src/lib.rs"
+
+[dependencies]
+rustls = { version = "=0.23.46", default-features = false, features = ["tls12", "custom-provider"] }
+rustls-rustcrypto = { version = "=0.1.0-pre.0", default-features = false, features = ["alloc", "tls12", "zeroize"] }
+webpki-roots = "=1.0.11"
+getrandom = { version = ">=0.4.3, <0.5", default-features = false }
+
+[dev-dependencies]
+rustls = { version = "=0.23.46", default-features = false, features = ["std", "tls12", "custom-provider"] }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

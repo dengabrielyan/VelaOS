@@ -1,0 +1,5 @@
+/target/
+/selftest/target/
+/artifacts/
+__pycache__/
+selftest/__pycache__/

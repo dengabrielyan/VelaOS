@@ -1,0 +1,24 @@
+[package]
+name = "rustos-win-gui"
+version = "0.1.0"
+edition = "2021"
+description = "RustOS Windows GUI subset: USER32/GDI host runtime (no_std, only sibling win-runtime path dependency)"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "rustos_win_gui"
+path = "src/lib.rs"
+
+[dependencies]
+rustos-win-runtime = { path = "../win-runtime" }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

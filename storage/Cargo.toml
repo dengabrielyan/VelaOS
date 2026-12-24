@@ -1,0 +1,26 @@
+[package]
+name = "rustos-storage"
+version = "0.1.0"
+edition = "2021"
+description = "RustOS read-only storage stack: PCI, AHCI (SATA) and FAT32 (no_std, zero dependencies)"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[workspace]
+members = ["selftest"]
+
+# Only Rust's `core`; host tests use the standard test harness.
+[dependencies]
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

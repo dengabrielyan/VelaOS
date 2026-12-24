@@ -1,0 +1,18 @@
+[package]
+name = "rustos-drivers"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Versioned RustOS device, bus, resource and driver lifecycle contract"
+
+[lib]
+name = "rustos_drivers"
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1

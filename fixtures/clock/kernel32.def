@@ -1,0 +1,10 @@
+LIBRARY kernel32.dll
+EXPORTS
+    ExitProcess
+    GetLastError
+    GetStdHandle
+    GetTickCount
+    GetTickCount64
+    QueryPerformanceCounter
+    QueryPerformanceFrequency
+    WriteFile

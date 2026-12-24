@@ -1,0 +1,24 @@
+[package]
+name = "rustos-net-device-selftest"
+version = "0.1.0"
+edition = "2021"
+description = "Standalone UEFI/QEMU smoke test for rustos-net-device"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "rustos-net-device-selftest"
+path = "src/main.rs"
+
+[dependencies]
+rustos-net-device = { path = ".." }
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

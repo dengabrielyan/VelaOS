@@ -1,0 +1,25 @@
+[package]
+name = "process-vm-uefi-cpl3-smoke"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Standalone UEFI/QEMU proof of CPL3 guard, read-only and NX #PF with ProcessVm"
+
+[[bin]]
+name = "process-vm-uefi-cpl3-smoke"
+path = "src/main.rs"
+
+[dependencies]
+rustos-process-vm = { path = ".." }
+rustos-memory-core = { path = "../../kernel-v3/memory-core" }
+rustos-uefi-hal = { path = "../../uefi-hal" }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

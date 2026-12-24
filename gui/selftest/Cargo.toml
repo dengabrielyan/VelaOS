@@ -1,0 +1,27 @@
+[package]
+name = "rustos-gui-selftest"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "UEFI selftest for rustos-gui: framebuffer desktop, PS/2 mouse + keyboard, QEMU screendump verification"
+
+[[bin]]
+name = "rustos-gui-selftest"
+path = "src/main.rs"
+
+[dependencies]
+rustos-console = { path = "../../console" }
+rustos-gui = { path = ".." }
+
+# Standalone crate inside the library directory.
+[workspace]
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

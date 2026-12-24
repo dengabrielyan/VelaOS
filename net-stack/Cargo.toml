@@ -1,0 +1,13 @@
+[package]
+name = "rustos-net-stack"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "RustOS no_std IPv4/DHCP/ARP/DNS/UDP/TCP stack over raw Ethernet frames"
+publish = false
+
+[lib]
+name = "rustos_net_stack"
+path = "src/lib.rs"
+
+[dependencies]

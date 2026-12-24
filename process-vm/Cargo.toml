@@ -1,0 +1,13 @@
+[package]
+name = "rustos-process-vm"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "RustOS no_std process virtual-memory manager: reserve/commit/decommit/release over rustos-kernel-v3 paging"
+
+[lib]
+name = "rustos_process_vm"
+path = "src/lib.rs"
+
+[dependencies]
+rustos-memory-core = { path = "../kernel-v3/memory-core" }

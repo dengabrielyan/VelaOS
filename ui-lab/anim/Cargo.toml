@@ -1,0 +1,14 @@
+[package]
+name = "rustos-ui-anim"
+version = "0.1.0"
+edition = "2024"
+description = "Integer-only no_std UI animation primitives for the 100 Hz RustOS compositor"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "rustos_ui_anim"
+path = "src/lib.rs"
+
+[dependencies]
+

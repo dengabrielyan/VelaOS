@@ -1,0 +1,26 @@
+[package]
+name = "rustos-console-selftest"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "UEFI selftest for rustos-console: GOP screen + PS/2 keyboard after ExitBootServices"
+
+[[bin]]
+name = "rustos-console-selftest"
+path = "src/main.rs"
+
+[dependencies]
+rustos-console = { path = ".." }
+
+# This is a standalone crate inside the library's directory.
+[workspace]
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

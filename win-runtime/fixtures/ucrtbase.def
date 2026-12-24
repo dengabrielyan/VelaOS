@@ -1,0 +1,15 @@
+LIBRARY ucrtbase.dll
+EXPORTS
+    malloc
+    free
+    memcpy
+    memset
+    memcmp
+    strlen
+    wcslen
+    wcschr
+    wcsrchr
+    wcscpy
+    wcscat
+    wcsncmp
+    _wcsnicmp

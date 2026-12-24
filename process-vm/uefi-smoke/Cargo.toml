@@ -1,0 +1,26 @@
+[package]
+name = "process-vm-uefi-smoke"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Standalone UEFI/QEMU smoke test for rustos-process-vm with a live CR3 switch"
+
+[[bin]]
+name = "process-vm-uefi-smoke"
+path = "src/main.rs"
+
+[dependencies]
+rustos-process-vm = { path = ".." }
+rustos-kernel-v3 = { path = "../../kernel-v3" }
+rustos-uefi-hal = { path = "../../uefi-hal" }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"
+

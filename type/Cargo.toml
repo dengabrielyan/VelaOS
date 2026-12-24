@@ -1,0 +1,15 @@
+[package]
+name = "rustos-type"
+version = "0.1.0"
+edition = "2021"
+description = "RustOS UI typography: embedded IBM Plex alpha atlases (ASCII + Russian Cyrillic) and an integer-only no_std blitter"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+
+# Standalone: not part of any parent workspace.
+[workspace]

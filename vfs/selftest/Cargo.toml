@@ -1,0 +1,14 @@
+[package]
+name = "vfs-selftest"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "RustOS VFS self-test: AHCI + FAT32 + VFS path/shell after ExitBootServices"
+
+[[bin]]
+name = "vfs-selftest"
+path = "src/main.rs"
+
+[dependencies]
+rustos-vfs = { path = ".." }
+rustos-storage = { path = "../../storage" }

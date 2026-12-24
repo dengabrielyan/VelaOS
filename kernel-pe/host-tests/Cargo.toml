@@ -1,0 +1,14 @@
+[package]
+name = "rustos-kernel-pe-host-tests"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Standalone: the parent crate targets UEFI, these tests run on the host.
+[workspace]
+
+[dependencies]
+rustos-pe-loader = { path = "../../pe-loader" }
+
+[profile.test]
+opt-level = 0

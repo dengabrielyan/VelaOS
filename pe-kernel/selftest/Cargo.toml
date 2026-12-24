@@ -1,0 +1,22 @@
+[package]
+name = "pe-kernel-selftest"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "selftest"
+path = "src/main.rs"
+
+[dependencies]
+rustos-pe-kernel = { path = ".." }
+rustos-win-gui = { path = "../../win-gui" }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+strip = true
+
+[profile.dev]
+panic = "abort"

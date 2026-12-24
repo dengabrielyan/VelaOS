@@ -1,0 +1,700 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-24T11:38:49Z",
+  "manifest": "docs/os-spec/manifest.json",
+  "strict": true,
+  "max_age_override_hours": null,
+  "overall": "fail",
+  "summary": {
+    "total": 18,
+    "passed": 9,
+    "failed": 9,
+    "required_failed": 0,
+    "optional_failed": 9
+  },
+  "entries": [
+    {
+      "id": "release.package_manifest",
+      "title": "Манифест упаковки Stage-2 (GUI kernel и образ)",
+      "owner": "release",
+      "kind": "release-manifest",
+      "scope": "emulator",
+      "required": true,
+      "path": "stage2-qa/dist/manifest.env",
+      "command": "cd stage2-qa && ./make-stage2-esp.py --kernel ../kernel-v3/build/kernel-v3-gui.efi",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35",
+        "disk_policy": "packaged raw image; boot verified separately on an isolated copy"
+      },
+      "notes": "Манифест не доказывает загрузку; он фиксирует состав и SHA-256 упаковки.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 1846,
+      "mtime_utc": "2026-12-24T09:09:35Z",
+      "age_hours": 2.4874,
+      "sha256_actual": null,
+      "reasons": [],
+      "manifest_sha256_checks": [
+        {
+          "key": "IMAGE_SHA256",
+          "path": "stage2-qa/dist/rustos-stage2.img",
+          "expected_sha256": "67760c41a8dc66b24bac7af55a3b33dc747944cac1be9625b43696c9eb59fca9",
+          "actual_sha256": "67760c41a8dc66b24bac7af55a3b33dc747944cac1be9625b43696c9eb59fca9",
+          "status": "pass"
+        },
+        {
+          "key": "ESP_IMAGE_SHA256",
+          "path": "stage2-qa/dist/rustos-stage2-esp.img",
+          "expected_sha256": "0043ec01076f1eb69f2ed49bd9224f5b5885ecd8ec4f689c896b6e6c16c45bae",
+          "actual_sha256": "0043ec01076f1eb69f2ed49bd9224f5b5885ecd8ec4f689c896b6e6c16c45bae",
+          "status": "pass"
+        },
+        {
+          "key": "KERNEL_SHA256",
+          "path": "kernel-v3/build/kernel-v3-gui.efi",
+          "expected_sha256": "18e1d0c99387ab63e838b94524fec3b8366c6f6f98e29db63be54306286e0843",
+          "actual_sha256": "18e1d0c99387ab63e838b94524fec3b8366c6f6f98e29db63be54306286e0843",
+          "status": "pass"
+        },
+        {
+          "key": "M0_SHA256",
+          "path": "rustos-boot/target/x86_64-unknown-uefi/release/rustos-boot.efi",
+          "expected_sha256": "75c33ce2b376cdc4fc97fecde347c1bbe0ef794694c5e91130f48709cbb296fc",
+          "actual_sha256": "75c33ce2b376cdc4fc97fecde347c1bbe0ef794694c5e91130f48709cbb296fc",
+          "status": "pass"
+        },
+        {
+          "key": "DEMO_SHA256",
+          "path": "fixtures/demo.exe",
+          "expected_sha256": "8dfd4c70b85536f568b8405bf3dbdaccfd18e1b2bb548c425b65ebde54f44d31",
+          "actual_sha256": "8dfd4c70b85536f568b8405bf3dbdaccfd18e1b2bb548c425b65ebde54f44d31",
+          "status": "pass"
+        }
+      ],
+      "result": {
+        "entry_id": "release.package_manifest",
+        "required": true,
+        "status": "pass",
+        "reasons": [],
+        "message": "ok",
+        "passed": true
+      },
+      "message": "ok"
+    },
+    {
+      "id": "release.package_hashes",
+      "title": "SHA-256 образов Stage-2",
+      "owner": "release",
+      "kind": "artifact-hash",
+      "scope": "emulator",
+      "required": true,
+      "path": "stage2-qa/dist/SHA256SUMS",
+      "command": "sha256sum -c stage2-qa/dist/SHA256SUMS (из каталога stage2-qa/dist)",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35",
+        "disk_policy": "packaged raw images; runtime tests copy images with snapshot=on"
+      },
+      "notes": "Контрольные суммы проверяются сценарием упаковки; корректность SHA-256 подтверждается в отчёте QEMU.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 172,
+      "mtime_utc": "2026-12-24T09:09:35Z",
+      "age_hours": 2.4874,
+      "sha256_actual": null,
+      "reasons": [],
+      "digest_checks": [
+        {
+          "path": "stage2-qa/dist/rustos-stage2.img",
+          "expected_sha256": "67760c41a8dc66b24bac7af55a3b33dc747944cac1be9625b43696c9eb59fca9",
+          "actual_sha256": "67760c41a8dc66b24bac7af55a3b33dc747944cac1be9625b43696c9eb59fca9",
+          "status": "pass"
+        },
+        {
+          "path": "stage2-qa/dist/rustos-stage2-esp.img",
+          "expected_sha256": "0043ec01076f1eb69f2ed49bd9224f5b5885ecd8ec4f689c896b6e6c16c45bae",
+          "actual_sha256": "0043ec01076f1eb69f2ed49bd9224f5b5885ecd8ec4f689c896b6e6c16c45bae",
+          "status": "pass"
+        }
+      ],
+      "result": {
+        "entry_id": "release.package_hashes",
+        "required": true,
+        "status": "pass",
+        "reasons": [],
+        "message": "ok",
+        "passed": true
+      },
+      "message": "ok"
+    },
+    {
+      "id": "release.stage2_image",
+      "title": "Упакованный образ rustos-stage2.img",
+      "owner": "release",
+      "kind": "artifact-hash",
+      "scope": "emulator",
+      "required": true,
+      "path": "stage2-qa/dist/rustos-stage2.img",
+      "command": "cd stage2-qa && ./make-stage2-esp.py --kernel ../kernel-v3/build/kernel-v3-gui.efi",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35",
+        "disk_policy": "read-only at runtime; tests boot a copied image with snapshot=on"
+      },
+      "notes": "Наличие и минимальный размер; актуальная загрузка подтверждается записями emulator.*.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 134217728,
+      "mtime_utc": "2026-12-24T09:09:28Z",
+      "age_hours": 2.4893,
+      "sha256_actual": null,
+      "reasons": [],
+      "result": {
+        "entry_id": "release.stage2_image",
+        "required": true,
+        "status": "pass",
+        "reasons": [],
+        "message": "ok",
+        "passed": true
+      },
+      "message": "ok"
+    },
+    {
+      "id": "emulator.stage2_boot",
+      "title": "Загрузка упакованного Stage-2 образа, self-test, GUI, demo.exe и ACPI S5",
+      "owner": "release",
+      "kind": "qemu-run",
+      "scope": "emulator",
+      "required": true,
+      "path": "stage2-qa/artifacts/image.log",
+      "command": "cd stage2-qa && ./verify-stage2.py --image dist/rustos-stage2.img --mode gui --strict-pixels",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35",
+        "disk_policy": "isolated temporary copy, snapshot=on"
+      },
+      "notes": "Лог должен быть не старее упакованного образа; после пересборки образа требуется повторный прогон.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 5633,
+      "mtime_utc": "2026-12-24T09:10:04Z",
+      "age_hours": 2.4791,
+      "sha256_actual": null,
+      "reasons": [],
+      "result": {
+        "entry_id": "emulator.stage2_boot",
+        "required": true,
+        "status": "pass",
+        "reasons": [],
+        "message": "ok",
+        "passed": true
+      },
+      "message": "ok"
+    },
+    {
+      "id": "emulator.desktop_matrix",
+      "title": "Независимая матрица рабочего стола: 3 разрешения, 256/512/768 MiB, отсутствие PS/2, demo.exe, отсутствие утечек",
+      "owner": "qa",
+      "kind": "qa-report",
+      "scope": "emulator",
+      "required": true,
+      "path": "desktop-qa/artifacts/20261224T090955Z-715165/report.json",
+      "command": "python3 desktop-qa/run_desktop_qa.py",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35, 256/512/768 MiB; VGA vgamem 2/4/8 MiB",
+        "disk_policy": "per-scenario copy of kernel-v3-gui.img, snapshot=on; copy SHA-256 unchanged"
+      },
+      "notes": "PASS 4/4 базового опубликованного образа 13:09. Для волны добавлена отдельная запись wave.desktop_matrix_latest, которая проверяет desktop-qa/artifacts/latest.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 63428,
+      "mtime_utc": "2026-12-24T09:10:40Z",
+      "age_hours": 2.4691,
+      "sha256_actual": null,
+      "reasons": [],
+      "result": {
+        "entry_id": "emulator.desktop_matrix",
+        "required": true,
+        "status": "pass",
+        "reasons": [],
+        "message": "ok",
+        "passed": true
+      },
+      "message": "ok"
+    },
+    {
+      "id": "emulator.gui_interaction",
+      "title": "Сквозное взаимодействие GUI: File Manager, Viewer, About, drag/resize, demo.exe и ACPI S5",
+      "owner": "release",
+      "kind": "qemu-run",
+      "scope": "emulator",
+      "required": true,
+      "path": "kernel-v3/artifacts/gui-serial.log",
+      "command": "./kernel-v3/run-gui.sh --test",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35",
+        "disk_policy": "temporary GUI test image, snapshot=on"
+      },
+      "notes": "Подтверждает сквозной GUI-сценарий именно на текущем EFI; для persistence нужен отдельный свежий прогон.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 6183,
+      "mtime_utc": "2026-12-24T09:10:09Z",
+      "age_hours": 2.4777,
+      "sha256_actual": null,
+      "reasons": [],
+      "result": {
+        "entry_id": "emulator.gui_interaction",
+        "required": true,
+        "status": "pass",
+        "reasons": [],
+        "message": "ok",
+        "passed": true
+      },
+      "message": "ok"
+    },
+    {
+      "id": "emulator.workspace_persistence",
+      "title": "Сохранение home-fs между пятью загрузками, откат повреждённой записи, UTF-8 редактор и корзина",
+      "owner": "qa",
+      "kind": "qemu-run",
+      "scope": "emulator",
+      "required": false,
+      "path": "kernel-v3/artifacts/workspace-5.log",
+      "command": "python3 kernel-v3/tools/workspace_test.py",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35",
+        "disk_policy": "unique temporary home.img and snapshot=on"
+      },
+      "notes": "Обязательно в strict-режиме: лог снят до пересборки текущего образа и потому проверка source_newer должна потребовать повторный прогон.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "path_pattern": "kernel-v3/artifacts/workspace-*.log",
+      "size_bytes": 4363,
+      "mtime_utc": "2026-12-24T09:08:09Z",
+      "age_hours": 2.5112,
+      "sha256_actual": null,
+      "reasons": [
+        "source_newer"
+      ],
+      "result": {
+        "entry_id": "emulator.workspace_persistence",
+        "required": false,
+        "status": "source_newer",
+        "reasons": [
+          "source_newer"
+        ],
+        "message": "evidence predates source change(s): kernel-v3/build/kernel-v3-gui.img",
+        "passed": false
+      },
+      "message": "evidence predates source change(s): kernel-v3/build/kernel-v3-gui.img"
+    },
+    {
+      "id": "emulator.native_pe_repeat",
+      "title": "native.exe: ExitProcess(42), ошибки отсутствующего/неподдерживаемого PE и 10 повторов без утечек",
+      "owner": "qa",
+      "kind": "qa-report",
+      "scope": "emulator",
+      "required": false,
+      "path": "desktop-qa/native-artifacts/wave-baseline-native-1/report.md",
+      "command": "python3 desktop-qa/native_suite.py",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35, 512 MiB, virtio-tablet-pci",
+        "disk_policy": "read-only source image copied to unique temp file, snapshot=on"
+      },
+      "notes": "Обязательно в strict-режиме: отчёт относится к предыдущему образу (другой SHA-256 снимка) и не должен считаться свежим для текущего.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "path_pattern": "desktop-qa/native-artifacts/*/report.md",
+      "size_bytes": 19985,
+      "mtime_utc": "2026-12-24T09:36:51Z",
+      "age_hours": 2.0327,
+      "sha256_actual": null,
+      "reasons": [],
+      "result": {
+        "entry_id": "emulator.native_pe_repeat",
+        "required": false,
+        "status": "pass",
+        "reasons": [],
+        "message": "ok",
+        "passed": true
+      },
+      "message": "ok"
+    },
+    {
+      "id": "emulator.data_disk",
+      "title": "Выделенный virtio-blk RUSTHOME: ёмкость, LBA0 RO, запись/flush/перезагрузка",
+      "owner": "release",
+      "kind": "qemu-run",
+      "scope": "emulator",
+      "required": false,
+      "path": "data-disk/artifacts/uefi-smoke-serial.log",
+      "command": "python3 data-disk/selftest/drive_qemu.py",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35",
+        "disk_policy": "dedicated temporary virtio-blk RUSTHOME image, snapshot/persistence checks"
+      },
+      "notes": "Обязательно в strict-режиме: после изменения data-disk драйвер должен пройти selftest заново.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 1054,
+      "mtime_utc": "2026-12-24T09:00:01Z",
+      "age_hours": 2.6468,
+      "sha256_actual": null,
+      "reasons": [
+        "source_newer"
+      ],
+      "result": {
+        "entry_id": "emulator.data_disk",
+        "required": false,
+        "status": "source_newer",
+        "reasons": [
+          "source_newer"
+        ],
+        "message": "evidence predates source change(s): data-disk/src/lib.rs",
+        "passed": false
+      },
+      "message": "evidence predates source change(s): data-disk/src/lib.rs"
+    },
+    {
+      "id": "mvp.qa_report_md",
+      "title": "Финальный (17 профилей) независимый отчёт MVP QA (Markdown)",
+      "owner": "qa",
+      "kind": "qa-report",
+      "scope": "emulator",
+      "required": false,
+      "path": "mvp-qa/artifacts/latest/report.md",
+      "command": "python3 mvp-qa/run_mvp_qa.py",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35",
+        "disk_policy": "unique temporary copies, snapshot=on, unique QMP/COM1 sockets"
+      },
+      "notes": "Финальный артефакт QA по контракту mvp-qa: 13 базовых/интеграционных + 4 новых start-menu/R00a профиля; BLOCKED не считается PASS. SDL/Wayland профиль при отсутствии зависимостей обязан быть BLOCKED, а не PASS.",
+      "max_age_hours": 24.0,
+      "exists": true,
+      "size_bytes": 4449,
+      "mtime_utc": "2026-12-24T10:14:27Z",
+      "age_hours": 1.4063,
+      "sha256_actual": null,
+      "reasons": [
+        "marker_missing"
+      ],
+      "result": {
+        "entry_id": "mvp.qa_report_md",
+        "required": false,
+        "status": "marker_missing",
+        "reasons": [
+          "marker_missing"
+        ],
+        "message": "required marker(s) missing: '| `baseline-pointer-256m-800x600` | **PASSED** |', '| `home-reboot` | **PASSED** |', '| `no-inputs-graceful` | **PASSED** |', '| `network-device-e1000` | **PASSED** |', '| `network-device-absent` | **PASSED** |', '| `audio-hda-wav` | **PASSED** |', '| `audio-no-hda` | **PASSED** |', '| `network-dns` | **PASSED** |', '| `network-offline` | **PASSED** |', '| `browser-download-reboot` | **PASSED** |', '| `exchange-import-reboot` | **PASSED** |', '| `settings-audio` | **PASSED** |', '| `start-menu-pointer-512m-1280x800` | **PASSED** |', '| `start-menu-pointer-256m-800x600` | **PASSED** |', '| `start-menu-ps2-relative` | **PASSED** |', '| `start-menu-sdl-wayland` | **PASSED** |'",
+        "passed": false
+      },
+      "message": "required marker(s) missing: '| `baseline-pointer-256m-800x600` | **PASSED** |', '| `home-reboot` | **PASSED** |', '| `no-inputs-graceful` | **PASSED** |', '| `network-device-e1000` | **PASSED** |', '| `network-device-absent` | **PASSED** |', '| `audio-hda-wav` | **PASSED** |', '| `audio-no-hda` | **PASSED** |', '| `network-dns` | **PASSED** |', '| `network-offline` | **PASSED** |', '| `browser-download-reboot` | **PASSED** |', '| `exchange-import-reboot` | **PASSED** |', '| `settings-audio` | **PASSED** |', '| `start-menu-pointer-512m-1280x800` | **PASSED** |', '| `start-menu-pointer-256m-800x600` | **PASSED** |', '| `start-menu-ps2-relative` | **PASSED** |', '| `start-menu-sdl-wayland` | **PASSED** |'"
+    },
+    {
+      "id": "mvp.qa_report_json",
+      "title": "Финальный (17 профилей) независимый отчёт MVP QA (JSON)",
+      "owner": "qa",
+      "kind": "qa-report",
+      "scope": "emulator",
+      "required": false,
+      "path": "mvp-qa/artifacts/latest/report.json",
+      "command": "python3 mvp-qa/run_mvp_qa.py",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35",
+        "disk_policy": "unique temporary copies, snapshot=on, unique QMP/COM1 sockets"
+      },
+      "notes": "Финальный артефакт QA по контракту mvp-qa: 13 базовых/интеграционных + 4 новых start-menu/R00a профиля; BLOCKED не считается PASS. SDL/Wayland профиль при отсутствии зависимостей обязан быть BLOCKED, а не PASS.",
+      "max_age_hours": 24.0,
+      "exists": true,
+      "size_bytes": 14001,
+      "mtime_utc": "2026-12-24T10:14:27Z",
+      "age_hours": 1.4063,
+      "sha256_actual": null,
+      "reasons": [
+        "marker_missing"
+      ],
+      "result": {
+        "entry_id": "mvp.qa_report_json",
+        "required": false,
+        "status": "marker_missing",
+        "reasons": [
+          "marker_missing"
+        ],
+        "message": "required marker(s) missing: '\"name\": \"baseline-pointer-256m-800x600\"', '\"name\": \"home-reboot\"', '\"name\": \"no-inputs-graceful\"', '\"name\": \"network-device-e1000\"', '\"name\": \"network-device-absent\"', '\"name\": \"audio-hda-wav\"', '\"name\": \"audio-no-hda\"', '\"name\": \"network-dns\"', '\"name\": \"network-offline\"', '\"name\": \"browser-download-reboot\"', '\"name\": \"exchange-import-reboot\"', '\"name\": \"settings-audio\"', '\"name\": \"start-menu-pointer-512m-1280x800\"', '\"name\": \"start-menu-pointer-256m-800x600\"', '\"name\": \"start-menu-ps2-relative\"', '\"name\": \"start-menu-sdl-wayland\"'",
+        "passed": false
+      },
+      "message": "required marker(s) missing: '\"name\": \"baseline-pointer-256m-800x600\"', '\"name\": \"home-reboot\"', '\"name\": \"no-inputs-graceful\"', '\"name\": \"network-device-e1000\"', '\"name\": \"network-device-absent\"', '\"name\": \"audio-hda-wav\"', '\"name\": \"audio-no-hda\"', '\"name\": \"network-dns\"', '\"name\": \"network-offline\"', '\"name\": \"browser-download-reboot\"', '\"name\": \"exchange-import-reboot\"', '\"name\": \"settings-audio\"', '\"name\": \"start-menu-pointer-512m-1280x800\"', '\"name\": \"start-menu-pointer-256m-800x600\"', '\"name\": \"start-menu-ps2-relative\"', '\"name\": \"start-menu-sdl-wayland\"'"
+    },
+    {
+      "id": "wave.desktop_matrix_latest",
+      "title": "Полный desktop-qa на финальном EFI/образе после правок волны",
+      "owner": "release + qa",
+      "kind": "qa-report",
+      "scope": "emulator",
+      "required": false,
+      "path": "desktop-qa/artifacts/latest/report.json",
+      "command": "python3 desktop-qa/run_desktop_qa.py",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35, 4 сценария/3 разрешения/256–768 MiB",
+        "disk_policy": "уникальная копия, snapshot=on"
+      },
+      "notes": "Строгий вход волны. Сейчас latest указывает на частичный recheck 256 MiB, поэтому запись обязана быть FAIL до полного прогона после финальной сборки.",
+      "max_age_hours": 24.0,
+      "exists": true,
+      "size_bytes": 19952,
+      "mtime_utc": "2026-12-24T11:15:10Z",
+      "age_hours": 0.3943,
+      "sha256_actual": null,
+      "reasons": [
+        "marker_missing"
+      ],
+      "result": {
+        "entry_id": "wave.desktop_matrix_latest",
+        "required": false,
+        "status": "marker_missing",
+        "reasons": [
+          "marker_missing"
+        ],
+        "message": "required marker(s) missing: '\"name\": \"core-512m-1280x800\"', '\"name\": \"core-768m-1920x1080\"', '\"name\": \"no-ps2-512m\"'",
+        "passed": false
+      },
+      "message": "required marker(s) missing: '\"name\": \"core-512m-1280x800\"', '\"name\": \"core-768m-1920x1080\"', '\"name\": \"no-ps2-512m\"'"
+    },
+    {
+      "id": "wave.stage2_integrated_boot",
+      "title": "Загрузка нового упакованного Stage-2 с wave-сервисами (NIC/web/capture/audio)",
+      "owner": "release",
+      "kind": "qemu-run",
+      "scope": "emulator",
+      "required": false,
+      "path": "stage2-qa/artifacts/image.log",
+      "command": "cd stage2-qa && ./verify-stage2.py --image dist/rustos-stage2.img --mode gui --strict-pixels",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35",
+        "disk_policy": "уникальная temp-копия, snapshot=on"
+      },
+      "notes": "Старый 13:09 лог не содержит волновых инициализаций и обязан устареть после публикации нового образа.",
+      "max_age_hours": 24.0,
+      "exists": true,
+      "size_bytes": 5633,
+      "mtime_utc": "2026-12-24T09:10:04Z",
+      "age_hours": 2.4791,
+      "sha256_actual": null,
+      "reasons": [
+        "marker_missing"
+      ],
+      "result": {
+        "entry_id": "wave.stage2_integrated_boot",
+        "required": false,
+        "status": "marker_missing",
+        "reasons": [
+          "marker_missing"
+        ],
+        "message": "required marker(s) missing: '[wifi] PASS virtual model only', '[net] stack init mode=dhcp', '[web] init rng=ok', '[capture] init:', '[audio] probing Intel HDA'",
+        "passed": false
+      },
+      "message": "required marker(s) missing: '[wifi] PASS virtual model only', '[net] stack init mode=dhcp', '[web] init rng=ok', '[capture] init:', '[audio] probing Intel HDA'"
+    },
+    {
+      "id": "wave.nic_standalone_qemu",
+      "title": "e1000 standalone QEMU user-NAT: ARP/ICMP, link down/up, кольца RX/TX",
+      "owner": "nic",
+      "kind": "qemu-run",
+      "scope": "emulator",
+      "required": false,
+      "path": "net-device/artifacts/qemu-e1000-selftest.log",
+      "command": "cd net-device && ./run.sh",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35; -netdev user -device e1000",
+        "disk_policy": "временный ESP/диск"
+      },
+      "notes": "Подтверждает standalone драйвер; не заменяет финальный mvp-qa на опубликованном образе.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 784,
+      "mtime_utc": "2026-12-24T11:20:40Z",
+      "age_hours": 0.3026,
+      "sha256_actual": null,
+      "reasons": [],
+      "result": {
+        "entry_id": "wave.nic_standalone_qemu",
+        "required": false,
+        "status": "pass",
+        "reasons": [],
+        "message": "ok",
+        "passed": true
+      },
+      "message": "ok"
+    },
+    {
+      "id": "wave.netstack_qemu_http",
+      "title": "net-stack QEMU: DHCP, DNS, HTTP 200, NXDOMAIN, link-down reset, renew, reconnect",
+      "owner": "net-stack",
+      "kind": "qemu-run",
+      "scope": "emulator",
+      "required": false,
+      "path": ".wave-mvp/net-stack/artifacts/qemu-e1000-http-linkdown-summary.log",
+      "command": "Изолированный qemu-harness net-stack с e1000 и user-NAT (см. .wave-mvp/net-stack/)",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35; e1000; user-NAT",
+        "disk_policy": "изолированная временная копия"
+      },
+      "notes": "Изолированный кандидат. Внешний DNS/HTTP зависит от сети; локальный детерминированный profile всё ещё нужен в mvp-qa.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 1628,
+      "mtime_utc": "2026-12-24T11:25:40Z",
+      "age_hours": 0.2191,
+      "sha256_actual": null,
+      "reasons": [],
+      "result": {
+        "entry_id": "wave.netstack_qemu_http",
+        "required": false,
+        "status": "pass",
+        "reasons": [],
+        "message": "ok",
+        "passed": true
+      },
+      "message": "ok"
+    },
+    {
+      "id": "wave.audio_isolated_qemu",
+      "title": "HDA playback в изолированном кандидате: READY, playback complete, ненулевой WAV",
+      "owner": "audio",
+      "kind": "qa-report",
+      "scope": "emulator",
+      "required": false,
+      "path": ".wave-mvp/audio/artifacts/mvp-qa/audio-resume-1/report.json",
+      "command": "python3 mvp-qa/run_mvp_qa.py --profile audio-hda-wav --image <isolated-audio-efi>",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35; ich9-intel-hda; hda-output; wav backend",
+        "disk_policy": "временная копия, snapshot=on"
+      },
+      "notes": "Изолированный кандидат audio 15:11; финальный образ и физический звук не проверены.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 7828,
+      "mtime_utc": "2026-12-24T10:17:51Z",
+      "age_hours": 1.3495,
+      "sha256_actual": null,
+      "reasons": [
+        "source_newer"
+      ],
+      "result": {
+        "entry_id": "wave.audio_isolated_qemu",
+        "required": false,
+        "status": "source_newer",
+        "reasons": [
+          "source_newer"
+        ],
+        "message": "evidence predates source change(s): kernel-v3/src/audio.rs",
+        "passed": false
+      },
+      "message": "evidence predates source change(s): kernel-v3/src/audio.rs"
+    },
+    {
+      "id": "wave.capture_isolated_qemu",
+      "title": "Capture virtual-test-gui: default OFF, явный PCM/UVC start-stop, WAV/JPEG проверки",
+      "owner": "capture",
+      "kind": "qemu-run",
+      "scope": "emulator",
+      "required": false,
+      "path": ".wave-mvp/capture/artifacts/capture-qemu-virtual-test-gui.log",
+      "command": "python3 .wave-mvp/capture/tools/qemu_test.py (режим virtual-test)",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35; fw_cfg opt/rustos/capture=virtual-test",
+        "disk_policy": "изолированная временная копия"
+      },
+      "notes": "Виртуальный транспорт/записанный UVC-кадр; физический микрофон/камера не проверялись.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 15205,
+      "mtime_utc": "2026-12-24T11:22:44Z",
+      "age_hours": 0.2682,
+      "sha256_actual": null,
+      "reasons": [
+        "source_newer"
+      ],
+      "result": {
+        "entry_id": "wave.capture_isolated_qemu",
+        "required": false,
+        "status": "source_newer",
+        "reasons": [
+          "source_newer"
+        ],
+        "message": "evidence predates source change(s): kernel-v3/src/capture.rs",
+        "passed": false
+      },
+      "message": "evidence predates source change(s): kernel-v3/src/capture.rs"
+    },
+    {
+      "id": "wave.webclient_isolated_qemu",
+      "title": "Web/browser/exchange в изолированном QEMU: HTTPS 200, download, TLS-отказ, 404 reject, reboot persistence",
+      "owner": "web-client + browser + exchange",
+      "kind": "qemu-run",
+      "scope": "emulator",
+      "required": false,
+      "path": ".wave-mvp/web-client/artifacts/run5-console.log",
+      "command": "python3 .wave-mvp/web-client/artifacts/qemu_web_scenario.py --run-dir <unique>",
+      "environment": {
+        "mode": "qemu-ovmf",
+        "firmware": "OVMF (/usr/share/ovmf/OVMF.fd)",
+        "machine": "q35; e1000 user-NAT; virtio exchange",
+        "disk_policy": "temp boot.img snapshot=on + уникальный exchange.img"
+      },
+      "notes": "Положительный сценарий run5 с публичной сетью; последующие запуски имели внешние timeout. После run5 изменён kernel-v3/src/web_client.rs, поэтому запись обязана устаревать до пересборки; финальный локальный test-CA профиль проверяется mvp.qa_report_*.",
+      "max_age_hours": 48.0,
+      "exists": true,
+      "size_bytes": 1250,
+      "mtime_utc": "2026-12-24T11:23:03Z",
+      "age_hours": 0.2628,
+      "sha256_actual": null,
+      "reasons": [
+        "source_newer"
+      ],
+      "result": {
+        "entry_id": "wave.webclient_isolated_qemu",
+        "required": false,
+        "status": "source_newer",
+        "reasons": [
+          "source_newer"
+        ],
+        "message": "evidence predates source change(s): kernel-v3/src/web_client.rs",
+        "passed": false
+      },
+      "message": "evidence predates source change(s): kernel-v3/src/web_client.rs"
+    }
+  ]
+}

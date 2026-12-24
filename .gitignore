@@ -1,0 +1,89 @@
+# Rust / Cargo build artifacts
+**/target/
+*.o
+*.obj
+*.rlib
+*.rmeta
+*.pdb
+*.d
+*.a
+*.so
+*.dylib
+
+# Generated images, boot artifacts and firmware payloads
+**/build/
+**/dist/
+**/dist-*/
+**/artifacts/
+**/*-artifacts/
+**/esp/
+**/esp-*/
+*.img
+*.iso
+*.qcow
+*.qcow2
+*.raw
+*.vhd
+*.vmdk
+*.vdi
+*.efi
+*.EFI
+*.ppm
+
+# Logs, temporary files and QEMU/runtime state
+*.log
+*.tmp
+*.swp
+*.orig
+*.rej
+*.bak
+*~
+*.sock
+*.pid
+core
+core.*
+vgcore.*
+.qemu.lock
+**/.qemu.lock
+**/.qemu-workdir/
+.rustos-settings
+serial.log
+
+# Python caches
+**/__pycache__/
+*.py[cod]
+
+# VM-local generated data and downloaded third-party binaries
+vm/bin/
+vm/share/inbox/*
+!vm/share/inbox/README-HOST-TRANSFER.txt
+
+# Internal work logs and local backups (not part of the public release)
+.wave-mvp/
+work/
+data-disk/data-disk
+/OS-CURRENT-STATE.ru.md
+/PROJECT-STATUS.md
+/OS-BACKLOG.ru.md
+/PLAN.ru.md
+/docs/SESSION-FOLLOWUP.ru.md
+
+# Secrets and local credentials (never commit)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.cargo/credentials*
+.aws/
+.github/token*
+
+# Editor / OS metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.code-workspace

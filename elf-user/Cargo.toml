@@ -1,0 +1,25 @@
+[package]
+name = "rustos-elf-user"
+version = "0.1.0"
+edition = "2021"
+description = "Static ELF64 x86-64 user-program loader for RustOS Ring 3 processes"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "rustos_elf_user"
+path = "src/lib.rs"
+
+[dependencies]
+rustos-memory-core = { path = "../kernel-v3/memory-core" }
+rustos-process-vm = { path = "../process-vm" }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

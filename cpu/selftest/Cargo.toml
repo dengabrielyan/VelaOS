@@ -1,0 +1,23 @@
+[package]
+name = "rustos-cpu-selftest"
+version = "0.1.0"
+edition = "2021"
+description = "UEFI selftest for rustos-cpu: GDT/IDT/PIC/PIT and preemptive kernel threads in QEMU+OVMF"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "rustos-cpu-selftest"
+path = "src/main.rs"
+
+[dependencies]
+rustos-cpu = { path = ".." }
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+lto = true
+strip = true
+
+[profile.dev]
+panic = "abort"

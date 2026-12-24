@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=VelaOS VM
+Comment=Boot VelaOS in a QEMU VM from the disk image (snapshot mode)
+Exec=sh -c 'cd "$HOME/VelaOS" && exec ./vm/run-rustos-vm.sh image'
+Icon=computer
+Terminal=false
+Categories=System;Emulator;
+StartupNotify=true

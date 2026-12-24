@@ -1,0 +1,31 @@
+[package]
+name = "rustos-gui"
+version = "0.1.0"
+edition = "2021"
+description = "RustOS GUI foundation: compositor, window manager, widgets and PS/2 input (no_std, zero external dependencies)"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+rustos-clipboard = { path="../clipboard" }
+rustos-text-editor={path="../text-editor"}
+rustos-home-fs = { path = "../home-fs" }
+rustos-browser = { path = "../browser" }
+rustos-win-gui = { path = "../win-gui" }
+rustos-system-monitor = { path = "../system-monitor" }
+rustos-viewer = { path = "../viewer" }
+rustos-console = { path = "../console" }
+rustos-type = { path = "../type" }
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

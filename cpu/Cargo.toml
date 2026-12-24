@@ -1,0 +1,21 @@
+[package]
+name = "rustos-cpu"
+version = "0.1.0"
+edition = "2021"
+description = "RustOS CPU layer: GDT/TSS, IDT, exceptions, PIC/PIT and a preemptive round-robin kernel-thread scheduler (no_std, zero dependencies)"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+lto = true
+strip = true
+
+[profile.dev]
+panic = "abort"

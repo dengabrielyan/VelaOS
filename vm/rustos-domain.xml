@@ -1,0 +1,36 @@
+<domain type='qemu'>
+  <name>VelaOS</name>
+  <title>RustOS (UEFI boot from external disk image)</title>
+  <description>RustOS M0: RustOS Boot Manager -> rustos-boot.efi -> demo.exe. Boot disk is a qcow2 overlay backed by the RustOS image on the external disk; writes stay in the overlay.</description>
+  <memory unit='MiB'>512</memory>
+  <vcpu>1</vcpu>
+  <os>
+    <type arch='x86_64' machine='q35'>hvm</type>
+    <loader readonly='yes' type='pflash'>/usr/share/OVMF/OVMF_CODE_4M.fd</loader>
+    <nvram template='/usr/share/OVMF/OVMF_VARS_4M.fd'>/var/lib/velaos-vm/OVMF_VARS.fd</nvram>
+    <boot dev='hd'/>
+  </os>
+  <features>
+    <acpi/>
+    <apic/>
+  </features>
+  <cpu mode='maximum' check='none'/>
+  <devices>
+    <emulator>/usr/bin/qemu-system-x86_64</emulator>
+    <disk type='file' device='disk'>
+      <driver name='qemu' type='qcow2'/>
+      <source file='/var/lib/velaos-vm/velaos-overlay.qcow2'/>
+      <target dev='sda' bus='ide'/>
+    </disk>
+    <controller type='usb' model='none'/>
+    <serial type='file'>
+      <source path='/var/lib/velaos-vm/serial.log'/>
+    </serial>
+    <graphics type='spice' autoport='yes' listen='127.0.0.1'>
+      <listen type='address' address='127.0.0.1'/>
+    </graphics>
+    <video>
+      <model type='qxl' ram='65536' vram='65536' vgamem='16384' heads='1' primary='yes'/>
+    </video>
+  </devices>
+</domain>

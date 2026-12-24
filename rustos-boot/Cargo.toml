@@ -1,0 +1,19 @@
+[package]
+name = "rustos-boot"
+version = "0.1.0"
+edition = "2024"
+description = "UEFI PE32+ loader that runs a Windows .exe on bare metal without Windows"
+
+# The UEFI application is a single self-contained binary; this crate has no
+# dependencies at all (no external crates, only Rust's `core`).
+[dependencies]
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

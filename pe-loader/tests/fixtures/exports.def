@@ -1,0 +1,4 @@
+LIBRARY exports.dll
+EXPORTS
+    rustos_exported_fn @1
+    RUSTOS_EXPORTED_DATA @7 DATA

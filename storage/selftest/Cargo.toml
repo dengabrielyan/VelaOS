@@ -1,0 +1,13 @@
+[package]
+name = "storage-selftest"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "RustOS storage stack self-test: PCI + AHCI + FAT32 after ExitBootServices"
+
+[[bin]]
+name = "storage-selftest"
+path = "src/main.rs"
+
+[dependencies]
+rustos-storage = { path = ".." }

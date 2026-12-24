@@ -1,0 +1,22 @@
+[package]
+name = "rustos-exchange"
+version = "0.1.0"
+edition = "2021"
+description = "RustOS persistent file exchange store, partial file I/O and host share pack importer (no_std, zero dependencies)"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"

@@ -1,0 +1,13 @@
+[package]
+name = "rustos-pe-loader"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.1"
+description = "no_std, dependency-free PE32/PE32+ parser and image mapper for RustOS"
+license = "MIT OR Apache-2.0"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+

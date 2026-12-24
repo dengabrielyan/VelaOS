@@ -1,0 +1,19 @@
+[package]
+name = "rustos-icons"
+version = "1.0.0"
+edition = "2021"
+description = "RustOS UI Lab icon set: 29 tintable 24x24 glyphs as 8-bit alpha masks (no_std, zero dependencies)"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 2
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

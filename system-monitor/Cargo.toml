@@ -1,0 +1,23 @@
+[package]
+name = "rustos-system-monitor"
+version = "0.1.0"
+edition = "2021"
+description = "no_std TSC activity, memory and Windows PE run history model for the RustOS Task Manager"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "rustos_system_monitor"
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"
