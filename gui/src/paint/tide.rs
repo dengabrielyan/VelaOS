@@ -1,67 +1,74 @@
 use super::*;
+use crate::controls::ControlState;
+use crate::theme::ControlEmphasis;
 use crate::workspace::{self as ws, Action};
 
-fn button(p: &mut Painter, r: Rect, label: &str, primary: bool, danger: bool, enabled: bool) {
-    let base = if danger {
-        Color::from_hex(0xb53d42)
+fn button(
+    p: &mut Painter,
+    r: Rect,
+    label: &str,
+    primary: bool,
+    danger: bool,
+    enabled: bool,
+    focused: bool,
+) {
+    let pal = p.palette();
+    let state = p.control_state(r, enabled, focused);
+    let emphasis = if primary {
+        if danger {
+            ControlEmphasis::Danger
+        } else {
+            ControlEmphasis::Primary
+        }
     } else {
-        theme::ACCENT
+        ControlEmphasis::Secondary
     };
-    if primary && enabled {
-        p.fill_round_rect(r, 8, base, 255);
-        match p.state(r) {
-            State::Pressed => p.fill_round_rect(r, 8, theme::SHADOW, 70),
-            State::Hover => p.fill_round_rect(r, 8, WHITE, 38),
-            _ => {}
-        }
+    let style = p.control_surface(state, r, theme::radius::MD, false, emphasis);
+    let fg = if !primary && danger && enabled && state != ControlState::Pressed {
+        pal.danger
     } else {
-        p.stroke_round_rect(r, 8, Color::from_hex(0xb2c6ce), 255);
-        if enabled {
-            p.light_control(p.state(r), r, 8, false);
-        }
-    }
+        style.fg
+    };
     p.text_centered(
         SANS_SEMIBOLD_14,
         (r.x + r.w / 2) as i32,
         r.y as i32 + 6,
         label,
-        if !enabled {
-            theme::DIM_TEXT
-        } else if primary {
-            WHITE
-        } else if danger {
-            base
-        } else {
-            theme::TEXT
-        },
-        if enabled { 255 } else { 125 },
+        fg,
+        style.alpha,
     );
 }
+
 pub(super) fn overlay(p: &mut Painter, ui: &Ui) {
+    let pal = p.palette();
     if let Some((r, label)) = ui.hint {
-        p.fill_rect_alpha(r, theme::TRAY_POPOVER_BG, 248);
-        p.hline(r.x, r.y, r.w, theme::PANEL_LINE);
-        p.hline(r.x, r.bottom().saturating_sub(1), r.w, theme::PANEL_LINE);
-        p.vline(r.x, r.y, r.h, theme::PANEL_LINE);
-        p.vline(r.right().saturating_sub(1), r.y, r.h, theme::PANEL_LINE);
+        p.fill_rect_alpha(
+            r,
+            pal.popover_bg,
+            if pal.high_contrast { 255 } else { 248 },
+        );
+        p.border_rect(r, 0, pal.panel_line, 255);
         p.text_centered(
             SANS_SEMIBOLD_12,
             (r.x + r.w / 2) as i32,
             r.y as i32 + 5,
             label,
-            theme::TRAY_TEXT,
+            pal.panel_text,
             255,
         );
     }
     if ui.desk.failed {
         let r = Rect::new(ui.work.right().saturating_sub(352), ui.work.y + 16, 332, 44);
-        p.fill_round_rect(r, 10, theme::CLOSE_PRESSED, 255);
+        p.fill_round_rect(r, theme::radius::WINDOW, pal.danger, 255);
+        if pal.high_contrast {
+            p.border_rect(r, theme::radius::WINDOW, pal.border_active, 255);
+        }
         p.icon(
             Icon::Warning,
             r.x as i32 + 12,
             r.y as i32 + 10,
             22,
-            WHITE,
+            pal.on_danger,
             255,
         );
         p.text(
@@ -69,7 +76,7 @@ pub(super) fn overlay(p: &mut Painter, ui: &Ui) {
             r.x as i32 + 43,
             r.y as i32 + 12,
             "Disk error · changes in memory only",
-            WHITE,
+            pal.on_danger,
             255,
         );
     }
@@ -78,11 +85,12 @@ pub(super) fn overlay(p: &mut Painter, ui: &Ui) {
         if !r.intersects(&p.clip()) {
             return;
         }
-        p.fill_rect_alpha(r, theme::TRAY_POPOVER_BG, 252);
-        p.hline(r.x, r.y, r.w, theme::PANEL_LINE);
-        p.hline(r.x, r.bottom().saturating_sub(1), r.w, theme::PANEL_LINE);
-        p.vline(r.x, r.y, r.h, theme::PANEL_LINE);
-        p.vline(r.right().saturating_sub(1), r.y, r.h, theme::PANEL_LINE);
+        p.fill_rect_alpha(
+            r,
+            pal.popover_bg,
+            if pal.high_contrast { 255 } else { 252 },
+        );
+        p.border_rect(r, 0, pal.panel_line, 255);
         for i in 0..m.len {
             let row = m.row(i);
             let a = m.actions[i];
@@ -104,55 +112,66 @@ pub(super) fn overlay(p: &mut Painter, ui: &Ui) {
                 Action::Open(0) => (Icon::Desktop, ""),
                 _ => (Icon::AppWindow, ""),
             };
-            match p.state(row) {
-                State::Pressed => p.fill_rect(row, theme::PANEL_PRESSED),
-                State::Hover => p.fill_rect(row, theme::PANEL_HOVER),
+            let state = p.state(row);
+            let pressed_hc = pal.high_contrast && state == State::Pressed;
+            match state {
+                State::Pressed => p.fill_rect(row, pal.panel_pressed),
+                State::Hover => p.fill_rect(row, pal.panel_hover),
                 _ => {}
             }
             if m.index == Some(i) {
-                p.fill_rect(Rect::new(row.x, row.y, 3, row.h), theme::TRAY_BLUE);
+                p.fill_rect(Rect::new(row.x, row.y, 3, row.h), pal.panel_accent);
+                if pal.high_contrast {
+                    p.focus_ring(row, 0);
+                }
             }
             let danger = matches!(a, Action::Close(_) | Action::Delete(_));
             let y = row.y as i32 + 7;
-            p.icon(
-                icon,
-                row.x as i32 + 9,
-                y,
-                20,
-                if danger {
-                    theme::CLOSE_PRESSED
-                } else {
-                    theme::TRAY_BLUE
-                },
-                255,
-            );
-            p.text(
-                SANS_14,
-                row.x as i32 + 37,
-                y,
-                a.label(),
-                if danger {
-                    theme::CLOSE_PRESSED
-                } else {
-                    theme::TRAY_TEXT
-                },
-                255,
-            );
+            let icon_color = if pressed_hc {
+                pal.control_pressed_fg
+            } else if danger {
+                pal.danger
+            } else {
+                pal.panel_accent
+            };
+            let label_color = if pressed_hc {
+                pal.control_pressed_fg
+            } else if danger {
+                pal.danger
+            } else {
+                pal.panel_text
+            };
+            let hint_color = if pressed_hc {
+                pal.control_pressed_fg
+            } else {
+                pal.panel_dim
+            };
+            p.icon(icon, row.x as i32 + 9, y, 20, icon_color, 255);
+            p.text(SANS_14, row.x as i32 + 37, y, a.label(), label_color, 255);
             p.text_right(
                 SANS_12,
                 row.right() as i32 - 7,
                 y + 1,
                 hint,
-                theme::TRAY_DIM,
+                hint_color,
                 255,
             );
         }
     }
     if let Some(d) = ui.desk.dialog {
         let r = ws::dialog(ui.work);
-        p.fill_rect_alpha(ui.screen_rect(), theme::SHADOW, 78);
-        p.fill_soft_shadow(r, 12, 4, theme::SHADOW, 130);
-        p.fill_round_rect(r, 16, theme::WINDOW_BG, 255);
+        p.fill_rect_alpha(
+            ui.screen_rect(),
+            theme::SHADOW,
+            if pal.high_contrast { 150 } else { 78 },
+        );
+        if !pal.high_contrast {
+            p.fill_soft_shadow(r, theme::radius::CARD, 4, theme::SHADOW, 130);
+        }
+        p.fill_round_rect(r, theme::radius::DIALOG, pal.window_bg, 255);
+        if pal.high_contrast {
+            p.border_rect(r, theme::radius::DIALOG, pal.border_active, 255);
+        }
         let del = matches!(d.action, Action::Delete(_));
         let blocked = matches!(d.action, Action::Paste(_))
             && ui.desk.clipboard.item().is_some_and(|(_, cut)| cut);
@@ -163,11 +182,7 @@ pub(super) fn overlay(p: &mut Painter, ui: &Ui) {
             x,
             y + 20,
             24,
-            if del {
-                theme::CLOSE_PRESSED
-            } else {
-                theme::ACCENT
-            },
+            if del { pal.danger } else { pal.accent },
             255,
         );
         p.text(
@@ -179,30 +194,41 @@ pub(super) fn overlay(p: &mut Painter, ui: &Ui) {
             } else {
                 d.action.label()
             },
-            theme::TEXT,
+            pal.text,
             255,
         );
         let input = Rect::new(r.x + 20, r.y + 60, r.w.saturating_sub(40), 38);
         if !del && !blocked {
-            p.fill_round_rect(input, 8, WHITE, 255);
-            p.stroke_round_rect(input, 8, theme::ACCENT, 245);
+            p.fill_round_rect(input, theme::radius::MD, pal.input_bg, 255);
+            p.focus_ring(input, theme::radius::MD);
         }
         let old = p.replace_clip(crate::geom::inset(input, 6));
         let width = measure_text(SANS_16, d.value.as_str());
         let x0 = (x + 11).min(input.right() as i32 - 12 - width);
-        if d.replace && !del && !blocked {
+        let selected_text = d.replace && !del && !blocked;
+        if selected_text {
             p.fill_rect(
                 Rect::new(x0.max(0) as usize, r.y + 68, width as usize, 22),
-                theme::CONTROL_HOVER_SELECTED,
+                pal.selected_bg,
             );
         }
-        p.text(SANS_16, x0, y + 67, d.value.as_str(), theme::TEXT, 255);
+        p.text(
+            SANS_16,
+            x0,
+            y + 67,
+            d.value.as_str(),
+            if selected_text {
+                pal.selected_text
+            } else {
+                pal.text
+            },
+            255,
+        );
         if !del && !blocked && !d.replace {
-            p.vline(
-                (x0 + width + 1).max(0) as usize,
-                r.y + 69,
-                20,
-                theme::ACCENT,
+            let caret_x = (x0 + width + 1).max(0) as usize;
+            p.fill_rect(
+                Rect::new(caret_x, r.y + 69, if pal.high_contrast { 2 } else { 1 }, 20),
+                pal.accent,
             );
         }
         p.restore_clip(old);
@@ -222,15 +248,19 @@ pub(super) fn overlay(p: &mut Painter, ui: &Ui) {
             x,
             y + 104,
             hint,
-            if error {
-                theme::CLOSE_PRESSED
-            } else {
-                theme::DIM_TEXT
-            },
+            if error { pal.danger } else { pal.dim_text },
             255,
         );
         p.restore_clip(old);
-        button(p, ws::button(r, false), "Cancel", d.cancel, false, true);
+        button(
+            p,
+            ws::button(r, false),
+            "Cancel",
+            d.cancel,
+            false,
+            true,
+            d.cancel,
+        );
         button(
             p,
             ws::button(r, true),
@@ -244,14 +274,18 @@ pub(super) fn overlay(p: &mut Painter, ui: &Ui) {
             !d.cancel,
             del,
             true,
+            !d.cancel,
         );
     }
 }
 
 const SANS_16: &Face = &rustos_type::SANS_16;
 pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
+    let pal = p.palette();
+    let pad_x = theme::spacing::WINDOW_PAD_X;
+    let gap = theme::spacing::CONTROL_GAP;
     let m = &ui.desk.monitor;
-    let w = c.w.saturating_sub(48) / 3;
+    let w = c.w.saturating_sub(pad_x * 2 + gap * 2) / 3;
     for (i, (title, percent)) in [
         ("CPU", m.cpu_percent()),
         ("Memory", m.memory_percent()),
@@ -260,25 +294,28 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
     .into_iter()
     .enumerate()
     {
-        let r = Rect::new(c.x + 16 + i * (w + 8), c.y + 14, w, 86);
+        let r = Rect::new(c.x + pad_x + i * (w + gap), c.y + 14, w, 86);
         p.fill_round_rect(
             r,
-            11,
+            theme::radius::CARD,
             if i == 0 {
-                theme::PANEL_BG
+                pal.panel_bg
             } else {
-                Color::from_hex(0xe3eef1)
+                pal.surface_elevated
             },
             255,
         );
-        let ink = if i == 0 { WHITE } else { theme::TEXT };
+        if pal.high_contrast {
+            p.border_rect(r, theme::radius::CARD, pal.border_inactive, 255);
+        }
+        let ink = if i == 0 { pal.panel_text } else { pal.text };
         p.text(
             SANS_SEMIBOLD_12,
             r.x as i32 + 12,
             r.y as i32 + 8,
             title,
             ink,
-            225,
+            if pal.high_contrast { 255 } else { 225 },
         );
         let mut value = Buf::new();
         let _ = write!(value, "{}%", percent);
@@ -290,14 +327,15 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
             ink,
             255,
         );
-        let accent = if i == 0 {
-            theme::TERM_PROMPT
-        } else {
-            theme::ACCENT
-        };
+        let accent = if i == 0 { pal.term_prompt } else { pal.accent };
         let width = w.saturating_sub(24);
         let bottom = r.bottom() - 11;
-        p.fill_round_rect(Rect::new(r.x + 12, bottom - 3, width, 3), 1, accent, 46);
+        p.fill_round_rect(
+            Rect::new(r.x + 12, bottom - 3, width, 3),
+            1,
+            accent,
+            if pal.high_contrast { 90 } else { 46 },
+        );
         if i == 2 {
             p.fill_round_rect(
                 Rect::new(r.x + 12, bottom - 3, width * percent as usize / 100, 3),
@@ -326,13 +364,13 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
             }
         }
     }
-    let x = c.x as i32 + 20;
+    let x = (c.x + pad_x) as i32;
     p.text(
         SANS_SEMIBOLD_14,
         x,
         c.y as i32 + 107,
         "Open applications",
-        theme::TEXT,
+        pal.text,
         255,
     );
     let selected = ui.task_selection();
@@ -361,19 +399,48 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
             break;
         };
         let r = ws::task_row(c, slot);
-        p.light_control(p.state(r), r, 8, selected == Some(w.id));
+        let is_selected = selected == Some(w.id);
+        let state = p.control_state(r, true, false);
+        let style = p.control_surface(
+            state,
+            r,
+            theme::radius::MD,
+            is_selected,
+            ControlEmphasis::Subtle,
+        );
+        let pressed = state == ControlState::Pressed;
         let tile = Rect::new(r.x + 9, r.y + 6, 22, 22);
         if w.kind == WindowKind::Viewer {
-            p.icon_centered(Icon::FileText, tile, 20, theme::ACCENT, 255);
+            p.icon_centered(
+                Icon::FileText,
+                tile,
+                20,
+                if pressed { style.fg } else { pal.accent },
+                255,
+            );
         } else {
             crate::desktop::symbol(p, w.kind, tile, 255);
         }
+        let title_color = if pressed {
+            style.fg
+        } else if is_selected {
+            pal.selected_text
+        } else {
+            pal.text
+        };
+        let status_color = if pressed {
+            style.fg
+        } else if is_selected {
+            pal.selected_text
+        } else {
+            pal.dim_text
+        };
         p.text(
             SANS_14,
             r.x as i32 + 41,
             r.y as i32 + 7,
             w.kind.title(),
-            theme::TEXT,
+            title_color,
             255,
         );
         p.text_right(
@@ -381,7 +448,7 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
             r.right() as i32 - 13,
             r.y as i32 + 8,
             if w.minimized { "Minimized" } else { "Open" },
-            theme::DIM_TEXT,
+            status_color,
             255,
         );
     }
@@ -401,10 +468,10 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
                 .min(track.h);
             let travel = track.h.saturating_sub(length);
             let offset = travel.saturating_mul(scroll) / max_scroll.max(1);
-            p.fill_rect(track, theme::FM_LINE);
+            p.fill_rect(track, pal.line);
             p.fill_rect(
                 Rect::new(track.x, track.y + offset, track.w, length),
-                theme::ACCENT,
+                pal.accent,
             );
         }
         let mut count = Buf::new();
@@ -417,10 +484,10 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
         );
         p.text_right(
             SANS_12,
-            c.right() as i32 - 22,
+            (c.right() - pad_x) as i32,
             c.y as i32 + 108,
             count.as_str(),
-            theme::DIM_TEXT,
+            pal.dim_text,
             255,
         );
     }
@@ -430,20 +497,20 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
             x,
             c.y as i32 + 140,
             "No other windows are open",
-            theme::DIM_TEXT,
+            pal.dim_text,
             255,
         );
     }
     let y = ws::task_row(c, total.min(visible_rows).max(1)).y + 9;
     let limit = c.bottom().saturating_sub(60);
     if y + 44 < limit {
-        p.hline(c.x + 18, y - 5, c.w.saturating_sub(36), theme::FM_LINE);
+        p.hline(c.x + pad_x, y - 5, c.w.saturating_sub(pad_x * 2), pal.line);
         p.text(
             SANS_SEMIBOLD_14,
             x,
             y as i32 + 3,
             "Recent Windows programs",
-            theme::TEXT,
+            pal.text,
             255,
         );
         if m.recent().next().is_none() {
@@ -452,7 +519,7 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
                 x,
                 y as i32 + 26,
                 "Launch an EXE from Files or Terminal to see its result.",
-                theme::DIM_TEXT,
+                pal.dim_text,
                 255,
             );
         }
@@ -468,14 +535,14 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
                 let _ = write!(details, "Stopped     {} ms", run.elapsed_ms);
             }
             let old = p.replace_clip(Rect::new(c.x, top, c.w.saturating_sub(200), 20));
-            p.text(SANS_14, x, top as i32, run.name(), theme::TEXT, 255);
+            p.text(SANS_14, x, top as i32, run.name(), pal.text, 255);
             p.restore_clip(old);
             p.text_right(
                 SANS_12,
-                c.right() as i32 - 22,
+                (c.right() - pad_x) as i32,
                 top as i32 + 1,
                 details.as_str(),
-                theme::DIM_TEXT,
+                pal.dim_text,
                 255,
             );
         }
@@ -487,7 +554,7 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
         x,
         c.bottom() as i32 - 42,
         stats.as_str(),
-        theme::DIM_TEXT,
+        pal.dim_text,
         255,
     );
     button(
@@ -497,6 +564,7 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
         true,
         false,
         selected.is_some(),
+        false,
     );
     button(
         p,
@@ -505,25 +573,44 @@ pub(super) fn tasks(p: &mut Painter, ui: &Ui, c: Rect) {
         false,
         true,
         selected.is_some(),
+        false,
     );
 }
 
 pub(super) fn editor(p: &mut Painter, ui: &Ui, c: Rect, focused: bool) {
     use crate::notes::{controls, ADV, ROW};
+    let pal = p.palette();
+    let pad_x = theme::spacing::WINDOW_PAD_X;
     let note = &ui.note;
     let b = &note.buffer;
     let [undo, redo, save, area] = controls(c);
-    p.fill_rect(c, theme::WINDOW_BG);
-    button(p, undo, "Undo", false, false, b.can_undo());
-    button(p, redo, "Redo", false, false, b.can_redo());
-    button(p, save, "Save", true, false, true);
-    p.fill_round_rect(area, 8, WHITE, 255);
-    p.stroke_round_rect(area, 8, theme::FM_LINE, 255);
-    let old = p.replace_clip(crate::geom::inset(area, 1));
+    p.fill_rect(c, pal.window_bg);
+    button(p, undo, "Undo", false, false, b.can_undo(), false);
+    button(p, redo, "Redo", false, false, b.can_redo(), false);
+    button(p, save, "Save", true, false, true, false);
+    p.fill_round_rect(area, theme::radius::MD, pal.input_bg, 255);
+    if focused {
+        p.focus_ring(area, theme::radius::MD);
+    } else {
+        p.border_rect(area, theme::radius::MD, pal.line, 255);
+    }
+    let old = p.replace_clip(crate::geom::inset(
+        area,
+        if focused {
+            pal.focus_ring_w
+        } else {
+            pal.border_w
+        },
+    ));
     let (top, left) = note.origin(area);
     let (current, col) = b.cursor_line_column();
     let x = area.x + 8;
     let mut offset = 0;
+    let selection_bg = if pal.high_contrast {
+        pal.focus_fill
+    } else {
+        pal.control_hover_selected_bg
+    };
     for (i, line) in b.text().split('\n').enumerate() {
         let start = offset;
         offset += line.len() + 1;
@@ -553,7 +640,7 @@ pub(super) fn editor(p: &mut Painter, ui: &Ui, c: Rect, focused: bool) {
                 );
                 p.fill_rect(
                     Rect::new(from, y, to.saturating_sub(from), ROW),
-                    theme::CONTROL_HOVER_SELECTED,
+                    selection_bg,
                 );
             }
         }
@@ -563,12 +650,20 @@ pub(super) fn editor(p: &mut Painter, ui: &Ui, c: Rect, focused: bool) {
                 x as i32,
                 y as i32 + 2,
                 &line[skip..],
-                theme::TEXT,
+                pal.text,
                 255,
             );
         }
         if focused && current == i {
-            p.vline(coords(col), y + 3, 16, theme::ACCENT);
+            p.fill_rect(
+                Rect::new(
+                    coords(col),
+                    y + 3,
+                    if pal.high_contrast { 2 } else { 1 },
+                    16,
+                ),
+                pal.accent,
+            );
         }
     }
     p.restore_clip(old);
@@ -586,13 +681,13 @@ pub(super) fn editor(p: &mut Painter, ui: &Ui, c: Rect, focused: bool) {
     };
     p.text(
         SANS_12,
-        c.x as i32 + 16,
+        (c.x + pad_x) as i32,
         y,
         status,
         if note.message.is_empty() {
-            theme::ACCENT_STRONG
+            pal.accent_strong
         } else {
-            theme::CLOSE_PRESSED
+            pal.danger
         },
         255,
     );
@@ -606,10 +701,10 @@ pub(super) fn editor(p: &mut Painter, ui: &Ui, c: Rect, focused: bool) {
     );
     p.text_right(
         SANS_12,
-        c.right() as i32 - 18,
+        (c.right() - pad_x) as i32,
         y,
         info.as_str(),
-        theme::DIM_TEXT,
+        pal.dim_text,
         255,
     );
 }
@@ -617,6 +712,12 @@ pub(super) fn editor(p: &mut Painter, ui: &Ui, c: Rect, focused: bool) {
 /// Two sails and a keel. The 32-unit path is sampled at output size so the
 /// mark stays sharp on both the launch button and splash screen.
 pub(super) fn mark(p: &mut Painter, r: Rect) {
+    mark_colored(p, r, WHITE);
+}
+
+/// Draw the Tide mark in an explicit foreground colour (used for light and
+/// high-contrast panels).
+pub(super) fn mark_colored(p: &mut Painter, r: Rect, color: Color) {
     let area = p.clip().intersect(&r);
     if area.is_empty() {
         return;
@@ -646,7 +747,7 @@ pub(super) fn mark(p: &mut Painter, r: Rect) {
                     }
                 }
             }
-            p.pixel_alpha(x, y, WHITE, (opacity / 16) as u8);
+            p.pixel_alpha(x, y, color, (opacity / 16) as u8);
         }
     }
 }

@@ -12,9 +12,27 @@ use crate::geom::{contains, Point};
 use crate::theme;
 use crate::wm::WindowKind;
 
+/// Reference desktop resolutions used for layout and readability verification.
+pub const STANDARD_RESOLUTIONS: [(usize, usize); 3] = [(800, 600), (1280, 800), (1920, 1080)];
+
 /// Desktop work area: everything above the bottom taskbar.
 pub fn work_area(width: usize, height: usize) -> Rect {
     Rect::new(0, 0, width, height.saturating_sub(theme::PANEL_H))
+}
+
+/// Canonical padded content area inside a window client rectangle.
+///
+/// All standard windows (Settings, Devices, Properties, About, Tasks, Editor)
+/// share [`theme::spacing::WINDOW_PAD_X`] horizontally so margins match visually
+/// across the desktop.
+pub fn window_content_rect(client: Rect, header_h: usize, footer_h: usize) -> Rect {
+    let pad = theme::spacing::WINDOW_PAD_X;
+    Rect::new(
+        client.x.saturating_add(pad),
+        client.y.saturating_add(header_h),
+        client.w.saturating_sub(pad.saturating_mul(2)),
+        client.h.saturating_sub(header_h.saturating_add(footer_h)),
+    )
 }
 
 /// A shortcut's full hit and damage bounds, including its caption. Hide
@@ -197,14 +215,15 @@ pub fn tray_popover_rect(work: Rect) -> Rect {
 /// real Settings window; the rest of the popover is informational.
 pub fn tray_settings_rect(work: Rect) -> Rect {
     let r = tray_popover_rect(work);
-    if r.w < 32 || r.h < 48 {
+    let pad = theme::spacing::WINDOW_PAD_X;
+    if r.w < pad * 2 || r.h < theme::spacing::WINDOW_FOOTER_H {
         return Rect::default();
     }
     Rect::new(
-        r.x + 14,
+        r.x + pad,
         r.bottom().saturating_sub(38),
-        r.w.saturating_sub(28),
-        28,
+        r.w.saturating_sub(pad * 2),
+        theme::spacing::PREFERRED_HIT_TARGET,
     )
 }
 
@@ -630,9 +649,10 @@ pub fn about_value_rect(client: Rect, index: usize) -> Rect {
     if index >= 6 {
         return Rect::default();
     }
-    let width = client.w.saturating_sub(36) / 3;
+    let pad = theme::spacing::WINDOW_PAD_X;
+    let width = client.w.saturating_sub(pad * 2) / 3;
     let height = client.h.saturating_sub(74) / 2;
-    let x = client.x + 18 + (index % 3) * width;
+    let x = client.x + pad + (index % 3) * width;
     let y = client.y + 74 + (index / 3) * height + 18;
     Rect::new(x, y, width.min(195), height.saturating_sub(18).min(24)).intersect(&client)
 }
@@ -1078,5 +1098,70 @@ mod tests {
             place(Rect::new(0, 0, 500, 400), work),
             Rect::new(10, 20, 100, 80)
         );
+    }
+
+    #[test]
+    fn readability_and_hit_targets_hold_at_standard_resolutions() {
+        for (w, h) in STANDARD_RESOLUTIONS {
+            let work = work_area(w, h);
+            let panel = panel_rect(w, h);
+            assert!(panel.h >= theme::spacing::PREFERRED_HIT_TARGET);
+            assert_eq!(work.bottom(), panel.y);
+
+            // Start, pinned apps, tray buttons and clock must meet minimum target sizes.
+            let start = start_button(work);
+            assert!(start.w >= theme::spacing::PREFERRED_HIT_TARGET);
+            assert!(start.h >= theme::spacing::PREFERRED_HIT_TARGET);
+            for i in 0..PINNED_APPS.len() {
+                let r = pinned_app_rect(work, i);
+                assert!(!r.is_empty(), "{w}x{h} pinned app {i} missing");
+                assert!(r.w >= theme::spacing::PREFERRED_HIT_TARGET);
+                assert!(r.h >= theme::spacing::PREFERRED_HIT_TARGET);
+            }
+            for tray_btn in [tray_network_rect(work), tray_sound_rect(work), clock_rect(work)] {
+                assert!(tray_btn.w >= theme::spacing::PREFERRED_HIT_TARGET);
+                assert!(tray_btn.h >= theme::spacing::PREFERRED_HIT_TARGET);
+            }
+            let tray_settings = tray_settings_rect(work);
+            assert!(tray_settings.h >= theme::spacing::PREFERRED_HIT_TARGET);
+
+            // Every default window fits work area with readable client area and valid margins.
+            for kind in WindowKind::ALL {
+                let win = default_window_rect(kind, work, 0);
+                assert!(win.right() <= work.right(), "{kind:?} overflows width at {w}x{h}");
+                assert!(win.bottom() <= work.bottom(), "{kind:?} overflows height at {w}x{h}");
+                assert!(
+                    win.w >= 320 && win.h >= 200,
+                    "{kind:?} too cramped at {w}x{h}: {win:?}"
+                );
+            }
+
+            // Terminal has enough columns and rows to read commands cleanly.
+            let term = default_window_rect(WindowKind::Terminal, work, 0);
+            let term_client = Rect::new(
+                term.x + theme::BORDER_W,
+                term.y + theme::BORDER_W + theme::TITLE_H,
+                term.w.saturating_sub(theme::BORDER_W * 2),
+                term.h.saturating_sub(theme::TITLE_H + theme::BORDER_W * 2),
+            );
+            let grid = terminal_grid(term_client);
+            assert!(grid.columns >= 40, "terminal columns too narrow at {w}x{h}: {}", grid.columns);
+            assert!(grid.rows >= 8, "terminal rows too short at {w}x{h}: {}", grid.rows);
+
+            // About window uses canonical horizontal padding and all 6 cells stay readable.
+            let about = default_window_rect(WindowKind::About, work, 0);
+            let about_client = Rect::new(
+                about.x + theme::BORDER_W,
+                about.y + theme::BORDER_W + theme::TITLE_H,
+                about.w.saturating_sub(theme::BORDER_W * 2),
+                about.h.saturating_sub(theme::TITLE_H + theme::BORDER_W * 2),
+            );
+            let first_val = about_value_rect(about_client, 0);
+            assert_eq!(first_val.x - about_client.x, theme::spacing::WINDOW_PAD_X);
+            for i in 0..6 {
+                let r = about_value_rect(about_client, i);
+                assert!(r.w >= 80 && r.h >= theme::typography::TypeRole::Body.line_height());
+            }
+        }
     }
 }

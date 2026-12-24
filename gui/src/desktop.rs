@@ -82,25 +82,52 @@ pub(crate) fn symbol(p: &mut Painter, kind: WindowKind, r: Rect, alpha: u8) {
 pub fn paint(surface: &mut Surface, clip: Rect, ui: &Ui) {
     let hover = ui.hover_rect();
     let pressed = ui.pressed_rect();
+    let mode = ui.system.prefs.theme;
     let mut draw = |kind: WindowKind, cell: Rect, label: &str| {
         if cell.is_empty() || !cell.intersects(&clip) {
             return;
         }
-        let mut p = Painter::new(surface, cell.intersect(&clip));
+        let mut p = Painter::with_theme(surface, cell.intersect(&clip), mode);
+        let pal = p.palette();
         let down = pressed == Some(cell);
         if down || hover == Some(cell) {
-            p.fill_round_rect(
-                cell,
-                11,
-                if down { theme::PANEL_BG } else { WHITE },
-                if down { 155 } else { 48 },
-            );
-            p.stroke_round_rect(cell, 11, WHITE, 120);
+            if pal.high_contrast {
+                p.fill_round_rect(
+                    cell,
+                    theme::radius::CARD,
+                    if down {
+                        pal.control_pressed_bg
+                    } else {
+                        pal.panel_hover
+                    },
+                    255,
+                );
+                p.border_rect(
+                    cell,
+                    theme::radius::CARD,
+                    if down {
+                        pal.border_active
+                    } else {
+                        pal.focus_ring
+                    },
+                    255,
+                );
+            } else {
+                p.fill_round_rect(
+                    cell,
+                    theme::radius::CARD,
+                    if down { theme::PANEL_BG } else { WHITE },
+                    if down { 155 } else { 48 },
+                );
+                p.stroke_round_rect(cell, theme::radius::CARD, WHITE, 120);
+            }
         }
         let cx = cell.x + cell.w / 2;
         let y = cell.y + 8 + if down { 2 } else { 0 };
         let tile = Rect::new(cx - 21, y, 42, 42);
-        p.fill_soft_shadow(tile, 6, 3, theme::SHADOW, 100);
+        if !pal.high_contrast {
+            p.fill_soft_shadow(tile, 6, 3, theme::SHADOW, 100);
+        }
         symbol(&mut p, kind, tile, 255);
         let face = &SANS_SEMIBOLD_14;
         let mut caption = crate::apps::Line::new();
@@ -120,16 +147,25 @@ pub fn paint(surface: &mut Surface, clip: Rect, ui: &Ui) {
             caption.as_str()
         };
         let ty = (y + 45) as i32;
-        for (dx, dy, a) in [
-            (0, 2, 175),
-            (-1, 0, 115),
-            (1, 0, 115),
-            (0, -1, 120),
-            (0, 1, 200),
-        ] {
-            p.text_centered(face, cx as i32 + dx, ty + dy, text, theme::SHADOW, a);
+        if pal.high_contrast {
+            let fg = if down {
+                pal.control_pressed_fg
+            } else {
+                pal.panel_text
+            };
+            p.text_centered(face, cx as i32, ty, text, fg, 255);
+        } else {
+            for (dx, dy, a) in [
+                (0, 2, 175),
+                (-1, 0, 115),
+                (1, 0, 115),
+                (0, -1, 120),
+                (0, 1, 200),
+            ] {
+                p.text_centered(face, cx as i32 + dx, ty + dy, text, theme::SHADOW, a);
+            }
+            p.text_centered(face, cx as i32, ty, text, WHITE, 255);
         }
-        p.text_centered(face, cx as i32, ty, text, WHITE, 255);
     };
     for kind in WindowKind::DESKTOP {
         draw(kind, layout::shortcut_rect(ui.work, kind), kind.name());

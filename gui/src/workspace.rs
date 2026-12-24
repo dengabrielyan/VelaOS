@@ -145,11 +145,12 @@ pub fn brand(work: Rect) -> Rect {
     Rect::new(work.x + 12, work.bottom() + 5, 108, 38)
 }
 pub fn task_row(c: Rect, i: usize) -> Rect {
+    let pad = crate::theme::spacing::WINDOW_PAD_X;
     Rect::new(
-        c.x + 14,
+        c.x.saturating_add(pad),
         c.y.saturating_add(TASK_LIST_TOP)
             .saturating_add(TASK_ROW_STEP.saturating_mul(i)),
-        c.w.saturating_sub(28),
+        c.w.saturating_sub(pad.saturating_mul(2)),
         34,
     )
 }
@@ -173,10 +174,17 @@ pub fn tasks_list_rows(client: Rect) -> usize {
     }
 }
 pub fn task_button(c: Rect, end: bool) -> Rect {
+    let pad = crate::theme::spacing::WINDOW_PAD_X;
+    let gap = crate::theme::spacing::CONTROL_GAP;
+    let w = 100usize;
     Rect::new(
-        c.right().saturating_sub(if end { 116 } else { 224 }),
+        c.right().saturating_sub(if end {
+            w + pad
+        } else {
+            w * 2 + gap + pad
+        }),
         c.bottom().saturating_sub(50),
-        100,
+        w,
         32,
     )
 }

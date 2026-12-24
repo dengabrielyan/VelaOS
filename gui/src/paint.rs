@@ -37,19 +37,8 @@ const SANS12_LH: i32 = SANS_12.line_height as i32;
 const SANS14_LH: i32 = SANS_14.line_height as i32;
 
 const WHITE: Color = Color::new(0xff, 0xff, 0xff);
+#[allow(dead_code)]
 const HAIRLINE: Color = Color::from_hex(0xcfdcf0);
-const WINDOW_LINE: Color = Color::from_hex(0xdce6f5);
-const TITLE_TEXT: Color = Color::from_hex(0x2e3b55);
-const ICON_MUTED: Color = Color::from_hex(0x5f6f8c);
-
-const SEARCH_TEXT: Color = Color::from_hex(0x5c6d87);
-const SEARCH_ICON: Color = Color::from_hex(0x4d6a9d);
-const CRUMB_MUTED: Color = Color::from_hex(0x50617f);
-const SIDE_TEXT: Color = Color::from_hex(0x465672);
-const SIDE_ICON: Color = Color::from_hex(0x6d80a1);
-const DARK_BORDER: Color = Color::from_hex(0x363646);
-const DARK_LINE: Color = Color::from_hex(0x252530);
-const DARK_CAPTION: Color = Color::from_hex(0xaab5ca);
 
 mod cursor;
 use cursor::paint_cursor;
@@ -78,11 +67,23 @@ pub struct Painter<'s, 'a> {
     round: Option<(Rect, usize)>,
     hover: Option<Rect>,
     pressed: Option<Rect>,
+    palette: theme::Palette,
 }
 
 impl<'s, 'a> Painter<'s, 'a> {
-    /// Wrap a surface, clipping every operation to `clip`.
+    /// Wrap a surface with the default theme palette, clipping every operation
+    /// to `clip`.
     pub fn new(surface: &'s mut Surface<'a>, clip: Rect) -> Self {
+        Self::with_theme(surface, clip, crate::system::ThemeMode::Dark)
+    }
+
+    /// Wrap a surface with the palette for `mode`, clipping every operation to
+    /// `clip`.
+    pub fn with_theme(
+        surface: &'s mut Surface<'a>,
+        clip: Rect,
+        mode: crate::system::ThemeMode,
+    ) -> Self {
         let bounds = Rect::new(0, 0, surface.width(), surface.height());
         Self {
             surface,
@@ -90,7 +91,13 @@ impl<'s, 'a> Painter<'s, 'a> {
             round: None,
             hover: None,
             pressed: None,
+            palette: theme::palette(mode),
         }
+    }
+
+    /// Active semantic colour and stroke palette.
+    pub const fn palette(&self) -> theme::Palette {
+        self.palette
     }
 
     fn state(&self, rect: Rect) -> State {
@@ -103,20 +110,87 @@ impl<'s, 'a> Painter<'s, 'a> {
         }
     }
 
+    /// Resolve a widget's unified [`crate::controls::ControlState`].
+    pub fn control_state(
+        &self,
+        rect: Rect,
+        enabled: bool,
+        focused: bool,
+    ) -> crate::controls::ControlState {
+        crate::controls::ControlState::resolve(
+            enabled,
+            focused,
+            self.hover == Some(rect),
+            self.pressed == Some(rect),
+        )
+    }
+
+    /// Draw a theme-weighted border (`1px` standard, `2px` in High Contrast).
+    pub fn border_rect(&mut self, rect: Rect, radius: usize, color: Color, alpha: u8) {
+        let width = self.palette.border_w.max(1);
+        for step in 0..width {
+            let r = crate::geom::inset(rect, step);
+            if r.is_empty() {
+                break;
+            }
+            self.stroke_round_rect(r, radius.saturating_sub(step), color, alpha);
+        }
+    }
+
+    /// Draw a multi-pixel keyboard focus frame using the active theme's
+    /// focus-ring colour and thickness tokens.
+    pub fn focus_ring(&mut self, rect: Rect, radius: usize) {
+        let color = self.palette.focus_ring;
+        let width = self.palette.focus_ring_w.max(1);
+        for step in 0..width {
+            let r = crate::geom::inset(rect, step);
+            if r.is_empty() {
+                break;
+            }
+            self.stroke_round_rect(r, radius.saturating_sub(step), color, 255);
+        }
+    }
+
+    /// Paint a control background, border and optional focus frame from the
+    /// active theme palette, returning the resolved foreground style.
+    pub fn control_surface(
+        &mut self,
+        state: crate::controls::ControlState,
+        bounds: Rect,
+        radius: usize,
+        selected: bool,
+        emphasis: theme::ControlEmphasis,
+    ) -> theme::ControlStyle {
+        let style = self.palette.control_style(state, selected, emphasis);
+        if bounds.is_empty() {
+            return style;
+        }
+        if let Some(bg) = style.bg {
+            self.fill_round_rect(bounds, radius, bg, style.alpha);
+        }
+        if style.focus_ring.is_some() {
+            self.focus_ring(bounds, radius);
+        } else if let Some(edge) = style.border {
+            self.border_rect(bounds, radius, edge, style.alpha);
+        }
+        style
+    }
+
     /// Keep selection and pointer feedback independent: a selected row is
     /// still visibly responsive to hover, press and cancellation.
     fn light_control(&mut self, state: State, bounds: Rect, radius: usize, selected: bool) {
-        let (bg, edge) = match (state, selected) {
-            (State::Idle, false) => return,
-            (State::Idle, true) => (theme::ACCENT_LIGHT, None),
-            (State::Hover, false) => (theme::CONTROL_HOVER, Some(theme::CONTROL_EDGE)),
-            (State::Hover, true) => (theme::CONTROL_HOVER_SELECTED, Some(theme::ACCENT)),
-            (State::Pressed, _) => (theme::CONTROL_PRESSED, Some(theme::ACCENT_STRONG)),
+        let mapped = match state {
+            State::Idle => crate::controls::ControlState::Idle,
+            State::Hover => crate::controls::ControlState::Hover,
+            State::Pressed => crate::controls::ControlState::Pressed,
         };
-        self.fill_round_rect(bounds, radius, bg, 255);
-        if let Some(edge) = edge {
-            self.stroke_round_rect(bounds, radius, edge, 255);
-        }
+        let _ = self.control_surface(
+            mapped,
+            bounds,
+            radius,
+            selected,
+            theme::ControlEmphasis::Subtle,
+        );
     }
 
     /// The active clip rectangle.
@@ -844,7 +918,7 @@ fn corner_coverage(x: usize, y: usize, cx: usize, cy: usize, radius: usize) -> u
 
 /// Paint the complete scene inside `clip`.
 pub fn paint_scene(surface: &mut Surface, clip: Rect, ui: &Ui) {
-    let mut p = Painter::new(surface, clip);
+    let mut p = Painter::with_theme(surface, clip, ui.system.prefs.theme);
     p.hover = ui.hover_rect();
     p.pressed = ui.pressed_rect();
     // A window fully covering the clip makes lower layers invisible. Stay
@@ -894,7 +968,11 @@ fn paint_wallpaper(p: &mut Painter) {
 
 fn paint_desktop_wallpaper(p: &mut Painter, ui: &Ui) {
     let clip = p.clip();
-    crate::wallpaper::draw_style(p.surface, clip, ui.system.prefs.wallpaper);
+    if ui.system.prefs.theme.is_high_contrast() {
+        p.fill_rect(clip, p.palette().desktop_fallback);
+    } else {
+        crate::wallpaper::draw_style(p.surface, clip, ui.system.prefs.wallpaper);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1085,16 +1163,19 @@ fn search_field(p: &mut Painter, rect: Rect, query: &str, hint: &str, active: bo
     if rect.is_empty() {
         return;
     }
+    let pal = p.palette();
+    let radius = theme::radius::MD;
     let (fill, line) = match p.state(rect) {
-        State::Pressed => (theme::CONTROL_HOVER_SELECTED, theme::ACCENT_STRONG),
-        State::Hover => (theme::FM_HEADER_BG, theme::ACCENT),
-        State::Idle if active => (WHITE, theme::ACCENT),
-        State::Idle => (WHITE, HAIRLINE),
+        State::Pressed => (pal.control_hover_selected_bg, pal.accent_strong),
+        State::Hover => (pal.header_bg, pal.accent_strong),
+        State::Idle if active => (pal.input_bg, pal.focus_ring),
+        State::Idle => (pal.input_bg, pal.control_border),
     };
-    p.fill_round_rect(rect, 8, fill, 255);
-    p.stroke_round_rect(rect, 8, line, 255);
-    if active && rect.w > 14 {
-        p.hline(rect.x + 7, rect.bottom() - 2, rect.w - 14, theme::ACCENT);
+    p.fill_round_rect(rect, radius, fill, 255);
+    if active {
+        p.focus_ring(rect, radius);
+    } else {
+        p.border_rect(rect, radius, line, 255);
     }
     let y = rect.y as i32 + (rect.h as i32 - SANS14_LH) / 2;
     p.icon(
@@ -1102,7 +1183,7 @@ fn search_field(p: &mut Painter, rect: Rect, query: &str, hint: &str, active: bo
         rect.x as i32 + 9,
         y + 1,
         17,
-        if active { theme::ACCENT } else { SEARCH_ICON },
+        if active { pal.accent_strong } else { pal.dim_text },
         255,
     );
     let input = Rect::new(rect.x + 31, rect.y, rect.w.saturating_sub(39), rect.h);
@@ -1110,13 +1191,13 @@ fn search_field(p: &mut Painter, rect: Rect, query: &str, hint: &str, active: bo
     let left = input.x as i32;
     let x = left.min(input.right() as i32 - 2 - measure_text(SANS_14, query));
     if query.is_empty() {
-        p.text(SANS_14, left + 2, y, hint, SEARCH_TEXT, 255);
+        p.text(SANS_14, left + 2, y, hint, pal.dim_text, 255);
     }
-    let end = p.text(SANS_14, x, y, query, theme::TEXT, 255);
+    let end = p.text(SANS_14, x, y, query, pal.text, 255);
     if active {
         p.fill_rect(
-            Rect::new(end.max(0) as usize, (y + 2).max(0) as usize, 1, 16),
-            theme::ACCENT,
+            Rect::new(end.max(0) as usize, (y + 2).max(0) as usize, 2, 16),
+            pal.focus_ring,
         );
     }
     p.restore_clip(old);
@@ -1398,56 +1479,23 @@ struct ShellPalette {
 }
 
 fn shell_palette(ui: &Ui) -> ShellPalette {
-    if ui.system.prefs.theme == crate::system::ThemeMode::Light {
-        ShellPalette {
-            panel_bg: Color::from_hex(0xeef2f6),
-            panel_text: Color::from_hex(0x18212b),
-            panel_line: Color::from_hex(0xc7d2dd),
-            hover: Color::from_hex(0xdfe8f0),
-            active: Color::from_hex(0xd3e6f4),
-            pressed: Color::from_hex(0xc0dbed),
-            accent: Color::from_hex(0x1d8fc7),
-            popover_bg: Color::from_hex(0xf7f9fb),
-            dim: Color::from_hex(0x5b6b7c),
-            menu_bg: Color::from_hex(0xf5f7fa),
-            menu_text: Color::from_hex(0x18212b),
-            menu_hover: Color::from_hex(0xe2edf6),
-            menu_border: Color::from_hex(0xc7d2dd),
-            search_bg: Color::from_hex(0xffffff),
-            search_text: Color::from_hex(0x68798b),
-        }
-    } else {
-        ShellPalette {
-            panel_bg: theme::PANEL_BG,
-            panel_text: theme::PANEL_TEXT,
-            panel_line: theme::PANEL_LINE,
-            hover: theme::PANEL_HOVER,
-            active: theme::PANEL_ACTIVE,
-            pressed: theme::PANEL_PRESSED,
-            accent: theme::TRAY_BLUE,
-            popover_bg: theme::TRAY_POPOVER_BG,
-            dim: theme::TRAY_DIM,
-            menu_bg: theme::MENU_BG,
-            menu_text: theme::MENU_TEXT,
-            menu_hover: theme::MENU_HOVER,
-            menu_border: theme::MENU_BORDER,
-            search_bg: theme::MENU_SEARCH_BG,
-            search_text: theme::MENU_SEARCH_TEXT,
-        }
-    }
-}
-
-fn flat_outline(p: &mut Painter, rect: Rect, color: Color, alpha: u8) {
-    if rect.w < 2 || rect.h < 2 || alpha == 0 {
-        return;
-    }
-    p.hline(rect.x, rect.y, rect.w, color);
-    p.hline(rect.x, rect.bottom() - 1, rect.w, color);
-    p.vline(rect.x, rect.y, rect.h, color);
-    p.vline(rect.right() - 1, rect.y, rect.h, color);
-    if alpha < 255 {
-        // Painter lines are opaque; hover/selection accents use the caller's
-        // palette colour directly so contrast remains deterministic.
+    let pal = theme::palette(ui.system.prefs.theme);
+    ShellPalette {
+        panel_bg: pal.panel_bg,
+        panel_text: pal.panel_text,
+        panel_line: pal.panel_line,
+        hover: pal.panel_hover,
+        active: pal.panel_active,
+        pressed: pal.panel_pressed,
+        accent: pal.panel_accent,
+        popover_bg: pal.popover_bg,
+        dim: pal.panel_dim,
+        menu_bg: pal.menu_bg,
+        menu_text: pal.menu_text,
+        menu_hover: pal.menu_hover,
+        menu_border: pal.menu_border,
+        search_bg: pal.search_bg,
+        search_text: pal.search_text,
     }
 }
 
@@ -1515,16 +1563,21 @@ fn paint_panel(p: &mut Painter, ui: &Ui) {
         return;
     }
     let pal = shell_palette(ui);
+    let full = p.palette();
     let light = ui.system.prefs.theme == crate::system::ThemeMode::Light;
-    p.fill_rect_alpha(panel, pal.panel_bg, 245);
-    p.hline(panel.x, panel.y, panel.w, pal.panel_line);
+    let hc = full.high_contrast;
+    p.fill_rect_alpha(panel, pal.panel_bg, if hc { 255 } else { 245 });
+    p.fill_rect(
+        Rect::new(panel.x, panel.y, panel.w, full.border_w),
+        pal.panel_line,
+    );
 
     let start = layout::start_button(ui.work);
     let start_state = p.state(start);
     let start_bg = if light {
         match start_state {
-            State::Pressed => Color::from_hex(0x155d82),
-            State::Hover => Color::from_hex(0x2b98d1),
+            State::Pressed => Color::from_hex(0x0c4566),
+            State::Hover => Color::from_hex(0x115b84),
             _ => pal.accent,
         }
     } else {
@@ -1536,13 +1589,20 @@ fn paint_panel(p: &mut Painter, ui: &Ui) {
         }
     };
     p.fill_rect(start, start_bg);
-    if ui.menu.open || start_state != State::Idle {
+    if hc && (ui.menu.open || start_state != State::Idle) {
+        p.focus_ring(start, 0);
+    } else if ui.menu.open || start_state != State::Idle {
         p.fill_rect(
             Rect::new(start.x + 6, start.bottom().saturating_sub(2), start.w.saturating_sub(12), 2),
             pal.accent,
         );
     }
-    tide::mark(p, Rect::new(start.x + 12, start.y + 11, 24, 24));
+    let mark_color = if hc && start_state == State::Pressed {
+        full.control_pressed_fg
+    } else {
+        WHITE
+    };
+    tide::mark_colored(p, Rect::new(start.x + 12, start.y + 11, 24, 24), mark_color);
 
     // Pinned applications immediately right of Start.
     for (index, kind) in layout::PINNED_APPS.iter().enumerate() {
@@ -1558,7 +1618,24 @@ fn paint_panel(p: &mut Painter, ui: &Ui) {
             State::Idle if exists => p.fill_rect(rect, pal.active),
             _ => {}
         }
-        let (icon, tint) = app_icon(*kind);
+        if hc && (state != State::Idle || exists) {
+            p.border_rect(
+                rect,
+                0,
+                if state == State::Pressed || exists {
+                    pal.accent
+                } else {
+                    pal.panel_line
+                },
+                255,
+            );
+        }
+        let (icon, base_tint) = app_icon(*kind);
+        let tint = if hc && state == State::Pressed {
+            full.control_pressed_fg
+        } else {
+            base_tint
+        };
         p.icon_centered(icon, rect, 24, tint, 255);
         if exists {
             p.fill_rect(
@@ -1583,12 +1660,37 @@ fn paint_panel(p: &mut Painter, ui: &Ui) {
             State::Idle if focused => p.fill_rect(rect, pal.active),
             _ => {}
         }
-        let alpha = if window.minimized && state == State::Idle { 155 } else { 255 };
-        let (icon, tint) = app_icon(window.kind);
+        if hc {
+            p.border_rect(
+                rect,
+                0,
+                if focused || state == State::Pressed {
+                    pal.accent
+                } else {
+                    pal.panel_line
+                },
+                255,
+            );
+        }
+        let alpha = if window.minimized && state == State::Idle && !hc {
+            155
+        } else {
+            255
+        };
+        let (icon, base_tint) = app_icon(window.kind);
+        let fg = if hc && state == State::Pressed {
+            full.control_pressed_fg
+        } else if window.minimized && hc {
+            pal.dim
+        } else {
+            pal.panel_text
+        };
+        let tint = if hc && state == State::Pressed {
+            full.control_pressed_fg
+        } else {
+            base_tint
+        };
         if rect.w < 100 {
-            // Compact task slots keep every open window reachable when
-            // many apps are open or the panel is narrow. The tooltip and
-            // task context menu still expose the full window title.
             let size = if rect.w >= 36 {
                 20
             } else if rect.w >= 26 {
@@ -1612,7 +1714,7 @@ fn paint_panel(p: &mut Painter, ui: &Ui) {
                 title_rect.x as i32,
                 ty,
                 window.kind.name(),
-                pal.panel_text,
+                fg,
                 alpha,
             );
             p.restore_clip(old);
@@ -1637,11 +1739,15 @@ fn paint_panel(p: &mut Painter, ui: &Ui) {
         if rect.is_empty() {
             continue;
         }
-        match p.state(rect) {
+        let state = p.state(rect);
+        match state {
             State::Pressed => p.fill_rect(rect, pal.pressed),
             State::Hover => p.fill_rect(rect, pal.hover),
             State::Idle if ui.tray_popover => p.fill_rect(rect, pal.active),
             _ => {}
+        }
+        if hc && (state != State::Idle || ui.tray_popover) {
+            p.border_rect(rect, 0, pal.accent, 255);
         }
     }
     paint_network_tray(p, net_rect, ui, pal);
@@ -1651,11 +1757,15 @@ fn paint_panel(p: &mut Painter, ui: &Ui) {
     if clock.is_empty() {
         return;
     }
-    match p.state(clock) {
+    let clock_state = p.state(clock);
+    match clock_state {
         State::Pressed => p.fill_rect(clock, pal.pressed),
         State::Hover => p.fill_rect(clock, pal.hover),
         State::Idle if ui.tray_popover => p.fill_rect(clock, pal.active),
         _ => {}
+    }
+    if hc && (clock_state != State::Idle || ui.tray_popover) {
+        p.border_rect(clock, 0, pal.accent, 255);
     }
     let mut time = Buf::new();
     let _ = write!(
@@ -1666,12 +1776,22 @@ fn paint_panel(p: &mut Painter, ui: &Ui) {
     );
     let mut date_buf = [0u8; 10];
     let date = ui.wall.format_date(&mut date_buf);
+    let time_fg = if hc && clock_state == State::Pressed {
+        full.control_pressed_fg
+    } else {
+        pal.panel_text
+    };
+    let date_fg = if hc && clock_state == State::Pressed {
+        full.control_pressed_fg
+    } else {
+        pal.dim
+    };
     p.text(
         SANS_SEMIBOLD_14,
         clock.x as i32 + 8,
         clock.y as i32 + 4,
         time.as_str(),
-        pal.panel_text,
+        time_fg,
         255,
     );
     p.text(
@@ -1679,7 +1799,7 @@ fn paint_panel(p: &mut Painter, ui: &Ui) {
         clock.x as i32 + 8,
         clock.y as i32 + 23,
         date,
-        pal.dim,
+        date_fg,
         255,
     );
 }
@@ -1708,13 +1828,15 @@ fn paint_tray_popover(p: &mut Painter, ui: &Ui) {
         return;
     }
     let pal = shell_palette(ui);
+    let full = p.palette();
+    let pad = theme::spacing::WINDOW_PAD_X;
     let old = p.replace_clip(r);
-    p.fill_rect_alpha(r, pal.popover_bg, 252);
-    flat_outline(p, r, pal.menu_border, 255);
-    let x = r.x + 14;
-    let w = r.w.saturating_sub(28);
+    p.fill_rect_alpha(r, pal.popover_bg, if full.high_contrast { 255 } else { 252 });
+    p.border_rect(r, 0, pal.menu_border, 255);
+    let x = r.x + pad;
+    let w = r.w.saturating_sub(pad * 2);
     p.text(SANS_SEMIBOLD_14, x as i32, r.y as i32 + 12, "System tray", pal.menu_text, 255);
-    p.hline(r.x + 12, r.y + 34, r.w.saturating_sub(24), pal.panel_line);
+    p.hline(x, r.y + 34, w, pal.panel_line);
     let mut y = r.y as i32 + 44;
     let net = &ui.system.network;
     let net_text = match net.kind {
@@ -1786,35 +1908,47 @@ fn paint_tray_popover(p: &mut Painter, ui: &Ui) {
     );
     paint_popover_pair(p, x, y, w, "Clock", time.as_str(), pal);
     y += 28;
-    p.hline(r.x + 12, y as usize, r.w.saturating_sub(24), pal.panel_line);
-    let mut theme = Buf::new();
+    p.hline(x, y as usize, w, pal.panel_line);
+    let mut theme_line = Buf::new();
     let _ = write!(
-        theme,
+        theme_line,
         "{} theme · {} wallpaper · {} x {}",
         ui.system.prefs.theme.label(),
         ui.system.prefs.wallpaper.label(),
         ui.screen.w,
         ui.screen.h
     );
-    let old2 = p.replace_clip(Rect::new(r.x + 14, (y + 8) as usize, w, 20));
-    p.text(SANS_12, x as i32, y + 8, theme.as_str(), pal.dim, 255);
+    let old2 = p.replace_clip(Rect::new(x, (y + 8) as usize, w, 20));
+    p.text(SANS_12, x as i32, y + 8, theme_line.as_str(), pal.dim, 255);
     p.restore_clip(old2);
     let settings = layout::tray_settings_rect(ui.work);
     if !settings.is_empty() {
         let state = p.state(settings);
         let (bg, edge, fg) = match state {
-            State::Pressed => (pal.pressed, pal.accent, pal.menu_text),
+            State::Pressed => (
+                pal.pressed,
+                pal.accent,
+                if full.high_contrast {
+                    full.control_pressed_fg
+                } else {
+                    pal.menu_text
+                },
+            ),
             State::Hover => (pal.hover, pal.accent, pal.menu_text),
             State::Idle => (pal.active, pal.menu_border, pal.menu_text),
         };
         p.fill_rect(settings, bg);
-        flat_outline(p, settings, edge, 255);
+        p.border_rect(settings, 0, edge, 255);
         p.icon(
             Icon::Settings,
             settings.x as i32 + 10,
             settings.y as i32 + 6,
             16,
-            pal.accent,
+            if full.high_contrast && state == State::Pressed {
+                full.control_pressed_fg
+            } else {
+                pal.accent
+            },
             255,
         );
         p.text(
@@ -1834,7 +1968,7 @@ fn paint_launcher_search(p: &mut Painter, rect: Rect, query: &str, pal: ShellPal
         return;
     }
     p.fill_rect_alpha(rect, pal.search_bg, 255);
-    flat_outline(p, rect, pal.accent, 255);
+    p.focus_ring(rect, 0);
     p.icon(Icon::Search, rect.x as i32 + 12, rect.y as i32 + 12, 18, pal.search_text, 255);
     let input = Rect::new(rect.x + 40, rect.y, rect.w.saturating_sub(52), rect.h);
     let old = p.replace_clip(input);
@@ -1845,7 +1979,7 @@ fn paint_launcher_search(p: &mut Painter, rect: Rect, query: &str, pal: ShellPal
     }
     let pen = p.text(SANS_14, x, y, query, pal.menu_text, 255);
     p.fill_rect(
-        Rect::new(pen.max(0) as usize, (y + 3).max(0) as usize, 1, 16),
+        Rect::new(pen.max(0) as usize, (y + 3).max(0) as usize, 2, 16),
         pal.accent,
     );
     p.restore_clip(old);
@@ -1868,6 +2002,8 @@ fn paint_menu(p: &mut Painter, ui: &Ui) {
         p.restore_clip(old_menu);
         return;
     }
+    let full = p.palette();
+    let hc = full.high_contrast;
     let heading_y = left.y.saturating_sub(26) as i32;
     p.text(SANS_SEMIBOLD_14, left.x as i32, heading_y, "Favorites", pal.menu_text, 255);
     p.hline(left.x, left.y.saturating_sub(6), left.w, pal.panel_line);
@@ -1885,9 +2021,14 @@ fn paint_menu(p: &mut Painter, ui: &Ui) {
             _ => {}
         }
         if selected {
-            flat_outline(p, rect, pal.accent, 255);
+            p.focus_ring(rect, 0);
+        } else if hc && state != State::Idle {
+            p.border_rect(rect, 0, pal.accent, 255);
         }
-        let (icon, tint) = app_icon(*kind);
+        let (icon, base_tint) = app_icon(*kind);
+        let pressed_hc = hc && state == State::Pressed;
+        let tint = if pressed_hc { full.control_pressed_fg } else { base_tint };
+        let fg = if pressed_hc { full.control_pressed_fg } else { pal.menu_text };
         let size = 38usize.min(rect.w.saturating_sub(8));
         let ix = rect.x + rect.w.saturating_sub(size) / 2;
         let iy = rect.y + 10;
@@ -1895,7 +2036,7 @@ fn paint_menu(p: &mut Painter, ui: &Ui) {
         let label_y = (iy + size + 7) as i32;
         let label_rect = Rect::new(rect.x + 4, label_y.max(0) as usize, rect.w.saturating_sub(8), 20);
         let old = p.replace_clip(label_rect);
-        p.text_centered(SANS_SEMIBOLD_12, (rect.x + rect.w / 2) as i32, label_y, kind.name(), pal.menu_text, 255);
+        p.text_centered(SANS_SEMIBOLD_12, (rect.x + rect.w / 2) as i32, label_y, kind.name(), fg, 255);
         p.restore_clip(old);
     }
 
@@ -1917,9 +2058,14 @@ fn paint_menu(p: &mut Painter, ui: &Ui) {
                 _ => {}
             }
             if selected {
-                flat_outline(p, rect, pal.accent, 255);
+                p.focus_ring(rect, 0);
+            } else if hc && state != State::Idle {
+                p.border_rect(rect, 0, pal.accent, 255);
             }
-            let (icon, tint) = app_icon(kind);
+            let (icon, base_tint) = app_icon(kind);
+            let pressed_hc = hc && state == State::Pressed;
+            let tint = if pressed_hc { full.control_pressed_fg } else { base_tint };
+            let fg = if pressed_hc { full.control_pressed_fg } else { pal.menu_text };
             let size = 46usize.min(rect.w.saturating_sub(12));
             let ix = rect.x + rect.w.saturating_sub(size) / 2;
             let iy = rect.y + if rect.h > 100 { 14 } else { 8 };
@@ -1927,7 +2073,7 @@ fn paint_menu(p: &mut Painter, ui: &Ui) {
             let label_y = (iy + size + 8) as i32;
             let label_rect = Rect::new(rect.x + 4, label_y.max(0) as usize, rect.w.saturating_sub(8), 22);
             let old = p.replace_clip(label_rect);
-            p.text_centered(SANS_SEMIBOLD_12, (rect.x + rect.w / 2) as i32, label_y, kind.name(), pal.menu_text, 255);
+            p.text_centered(SANS_SEMIBOLD_12, (rect.x + rect.w / 2) as i32, label_y, kind.name(), fg, 255);
             p.restore_clip(old);
         }
         if apps.len == 0 {
@@ -1948,14 +2094,21 @@ fn paint_menu(p: &mut Painter, ui: &Ui) {
                 State::Idle if selected => p.fill_rect(row, pal.active),
                 _ => {}
             }
-            if selected { flat_outline(p, row, pal.accent, 255); }
+            if selected {
+                p.focus_ring(row, 0);
+            } else if hc && state != State::Idle {
+                p.border_rect(row, 0, pal.accent, 255);
+            }
+            let pressed_hc = hc && state == State::Pressed;
+            let fg = if pressed_hc { full.control_pressed_fg } else { pal.menu_text };
+            let dim = if pressed_hc { full.control_pressed_fg } else { pal.dim };
             let mut meta = Buf::new();
             let row_y = row.y as i32 + (row.h as i32 - SANS12_LH) / 2;
             let (icon, tint, title) = match results.get(i) {
                 Some(crate::menu::StartResult::App(kind)) => {
                     let (icon, tint) = app_icon(kind);
                     let _ = meta.write_str("Application");
-                    (icon, tint, kind.title())
+                    (icon, if pressed_hc { fg } else { tint }, kind.title())
                 }
                 Some(crate::menu::StartResult::File(raw)) => {
                     let Some(entry) = ui.files.all_entries().nth(raw) else { continue; };
@@ -1965,14 +2118,14 @@ fn paint_menu(p: &mut Painter, ui: &Ui) {
                         (Icon::FileText, Color::from_hex(0x9cc7e8))
                     };
                     if entry.dir { let _ = meta.write_str("Folder"); } else { let _ = meta.write_str("File"); }
-                    (icon, tint, entry.name())
+                    (icon, if pressed_hc { fg } else { tint }, entry.name())
                 }
                 None => continue,
             };
             p.icon(icon, row.x as i32 + 8, row.y as i32 + (row.h as i32 - 18) / 2, 18, tint, 255);
             let label = Rect::new(row.x + 34, row.y, row.w.saturating_sub(34 + 90), row.h);
-            paint_filename(p, SANS_14, label, title, pal.menu_text);
-            p.text_right(SANS_12, row.right() as i32 - 10, row_y, meta.as_str(), pal.dim, 255);
+            paint_filename(p, SANS_14, label, title, fg);
+            p.text_right(SANS_12, row.right() as i32 - 10, row_y, meta.as_str(), dim, 255);
         }
         if results.len == 0 {
             p.text(SANS_14, center.x as i32 + 8, center.y as i32 + 32, "No matching apps or files", pal.dim, 255);
@@ -1994,12 +2147,21 @@ fn paint_menu(p: &mut Painter, ui: &Ui) {
             State::Idle if active || selected => p.fill_rect(rect, pal.active),
             _ => {}
         }
-        if active || selected {
-            flat_outline(p, rect, pal.accent, 255);
+        if selected {
+            p.focus_ring(rect, 0);
+        } else if active {
+            p.border_rect(rect, 0, pal.accent, 255);
         }
         let old = p.replace_clip(rect);
         let y = rect.y as i32 + (rect.h as i32 - SANS12_LH) / 2;
-        p.text(SANS_14, rect.x as i32 + 10, y, category.label(), if active { pal.menu_text } else { pal.dim }, 255);
+        let fg = if hc && state == State::Pressed {
+            full.control_pressed_fg
+        } else if active {
+            pal.menu_text
+        } else {
+            pal.dim
+        };
+        p.text(SANS_14, rect.x as i32 + 10, y, category.label(), fg, 255);
         p.restore_clip(old);
     }
 
@@ -2018,10 +2180,19 @@ fn paint_menu(p: &mut Painter, ui: &Ui) {
             State::Idle if selected => p.fill_rect(rect, pal.active),
             _ => {}
         }
-        if selected { flat_outline(p, rect, pal.accent, 255); }
+        if selected {
+            p.focus_ring(rect, 0);
+        } else if hc {
+            p.border_rect(rect, 0, pal.panel_line, 255);
+        }
+        let fg = if hc && state == State::Pressed {
+            full.control_pressed_fg
+        } else {
+            pal.menu_text
+        };
         let icon = match index { 0 => Icon::Cpu, 1 => Icon::ArrowUp, _ => Icon::Power };
-        p.icon(icon, rect.x as i32 + 10, rect.y as i32 + 10, 20, pal.menu_text, 255);
-        p.text(SANS_SEMIBOLD_12, rect.x as i32 + 38, rect.y as i32 + 12, *label, pal.menu_text, 255);
+        p.icon(icon, rect.x as i32 + 10, rect.y as i32 + 10, 20, fg, 255);
+        p.text(SANS_SEMIBOLD_12, rect.x as i32 + 38, rect.y as i32 + 12, *label, fg, 255);
     }
     let _ = footer_y;
     p.restore_clip(old_menu);
@@ -2036,6 +2207,7 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
     if r.is_empty() || !shadow_outer(r).intersects(&p.clip()) {
         return;
     }
+    let pal = p.palette();
     let focused = ui.wm.focused() == Some(window.id);
     let dark = window.kind == WindowKind::Terminal;
     let radius = if window.restore_rect.is_some() {
@@ -2043,15 +2215,17 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
     } else {
         theme::WINDOW_RADIUS
     };
-    p.fill_soft_shadow(r, 12, 4, theme::SHADOW, if focused { 72 } else { 52 });
+    if !pal.high_contrast {
+        p.fill_soft_shadow(r, 12, 4, theme::SHADOW, if focused { 72 } else { 52 });
+    }
     if !r.intersects(&p.clip()) {
         return;
     }
 
     if dark {
-        p.fill_round_rect(r, radius, theme::TERM_BG, 255);
+        p.fill_round_rect(r, radius, pal.term_bg, 255);
     } else {
-        p.fill_round_rect(r, radius, theme::WINDOW_BG, 255);
+        p.fill_round_rect(r, radius, pal.window_bg, 255);
     }
 
     let saved_round = p.replace_round(Some((r, radius)));
@@ -2062,43 +2236,43 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
         p.fill_rect(
             Rect::new(r.x, r.y, r.w, theme::BORDER_W + theme::TITLE_H),
             if focused {
-                theme::TERM_TITLE_BG
+                pal.term_title_active
             } else {
-                theme::TERM_TITLE_INACTIVE
+                pal.term_title_inactive
             },
         );
-        p.fill_rect(Rect::new(r.x, title.bottom(), r.w, 1), DARK_LINE);
+        p.fill_rect(Rect::new(r.x, title.bottom(), r.w, pal.border_w), pal.term_line);
     } else if focused {
         p.gradient_v_alpha(
             Rect::new(r.x, r.y, r.w, theme::BORDER_W + theme::TITLE_H),
-            theme::TITLE_ACTIVE_TOP,
-            theme::TITLE_ACTIVE_BOTTOM,
+            pal.title_active_top,
+            pal.title_active_bottom,
             255,
         );
         p.fill_rect_alpha(
-            Rect::new(title.x, title.bottom(), title.w, 1),
-            WINDOW_LINE,
-            190,
+            Rect::new(title.x, title.bottom(), title.w, pal.border_w),
+            pal.line,
+            if pal.high_contrast { 255 } else { 190 },
         );
     } else {
         p.gradient_v_alpha(
             Rect::new(r.x, r.y, r.w, theme::BORDER_W + theme::TITLE_H),
-            theme::TITLE_INACTIVE_TOP,
-            theme::TITLE_INACTIVE_BOTTOM,
+            pal.title_inactive_top,
+            pal.title_inactive_bottom,
             255,
         );
         p.fill_rect_alpha(
-            Rect::new(title.x, title.bottom(), title.w, 1),
-            WINDOW_LINE,
-            150,
+            Rect::new(title.x, title.bottom(), title.w, pal.border_w),
+            pal.line,
+            if pal.high_contrast { 255 } else { 150 },
         );
     }
 
     // Match application colours across pinned tiles, tasks and headers.
-    let (icon, tint) = match window.kind {
+    let (icon, base_tint) = match window.kind {
         WindowKind::Editor => (Icon::FileText, theme::ACCENT),
         WindowKind::Tasks => (Icon::Cpu, theme::ACCENT),
-        WindowKind::Terminal => (Icon::Terminal, theme::TERM_PROMPT),
+        WindowKind::Terminal => (Icon::Terminal, pal.term_prompt),
         WindowKind::Files => (Icon::Files, theme::ACCENT_STRONG),
         WindowKind::About => (Icon::About, theme::TILE_VIOLET_B),
         WindowKind::Viewer => (Icon::FileText, theme::ACCENT_STRONG),
@@ -2109,15 +2283,20 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
         WindowKind::Properties => (Icon::Display, Color::from_hex(0xaa6035)),
         WindowKind::WinApp => (Icon::AppWindow, Color::from_hex(0x2f67d8)),
     };
+    let tint = if pal.high_contrast {
+        if focused { pal.focus_ring } else { pal.accent }
+    } else {
+        base_tint
+    };
     p.icon(
         icon,
         title.x as i32 + 12,
         title.y as i32 + 7,
         20,
         tint,
-        if focused { 255 } else { 164 },
+        if focused || pal.high_contrast { 255 } else { 164 },
     );
-    let text = if dark { theme::TERM_FG } else { TITLE_TEXT };
+    let text = if dark { pal.term_fg } else { pal.title_text };
     let old_title = p.replace_clip(Rect::new(
         title.x,
         title.y,
@@ -2150,12 +2329,12 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
             window.kind.title()
         },
         text,
-        if focused { 255 } else { 210 },
+        if focused || pal.high_contrast { 255 } else { 210 },
     );
     p.restore_clip(old_title);
     // Caption buttons.
-    let cap_color = if dark { DARK_CAPTION } else { ICON_MUTED };
-    let cap_alpha = if focused { 255 } else { 177 };
+    let cap_color = if dark { pal.term_caption } else { pal.caption_fg };
+    let cap_alpha = if focused || pal.high_contrast { 255 } else { 177 };
     let maximize_icon = if window.restore_rect.is_some() {
         Icon::Restore
     } else {
@@ -2176,13 +2355,13 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
                 p.icon_centered(icon, button, 18, cap_color, cap_alpha);
                 continue;
             }
-            State::Hover if close => (theme::CLOSE_BG, WHITE),
-            State::Pressed if close => (theme::CLOSE_PRESSED, WHITE),
-            State::Hover if dark => (Color::from_hex(0x485b80), WHITE),
-            State::Hover => (theme::CONTROL_HOVER_SELECTED, theme::FM_SELECTED_TEXT),
-            State::Pressed => (theme::ACCENT_STRONG, WHITE),
+            State::Hover if close => (pal.danger, pal.on_danger),
+            State::Pressed if close => (pal.danger_pressed, pal.on_danger),
+            State::Hover if dark && !pal.high_contrast => (Color::from_hex(0x485b80), WHITE),
+            State::Hover => (pal.control_hover_selected_bg, pal.selected_text),
+            State::Pressed => (pal.accent_strong, pal.on_accent),
         };
-        p.fill_round_rect(button, 5, bg, 255);
+        p.fill_round_rect(button, theme::radius::SM, bg, 255);
         p.icon_centered(icon, button, 18, fg, 255);
     }
 
@@ -2199,7 +2378,7 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
         WindowKind::Properties => paint_properties(p, ui, client),
         WindowKind::Viewer => {
             // Leave room for the grip and the rounded lower corners.
-            p.fill_rect(client, theme::WINDOW_CLIENT);
+            p.fill_rect(client, pal.window_client);
             let dirty = p.clip().intersect(&Rect::new(
                 client.x,
                 client.y,
@@ -2211,14 +2390,14 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
                 ui.viewer.paint(p.surface, bounds, dirty);
                 let search = ui.viewer.search_rect(bounds);
                 match p.state(search) {
-                    State::Pressed => p.fill_round_rect(search, 8, theme::ACCENT, 48),
-                    State::Hover => p.stroke_round_rect(search, 8, theme::ACCENT_STRONG, 255),
+                    State::Pressed => p.fill_round_rect(search, theme::radius::MD, pal.accent, 48),
+                    State::Hover => p.border_rect(search, theme::radius::MD, pal.accent_strong, 255),
                     State::Idle => {}
                 }
             }
         }
         WindowKind::Browser => {
-            p.fill_rect(client, theme::WINDOW_CLIENT);
+            p.fill_rect(client, pal.window_client);
             let dirty = p.clip().intersect(&Rect::new(
                 client.x,
                 client.y,
@@ -2230,7 +2409,7 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
             }
         }
         WindowKind::Exchange => {
-            p.fill_rect(client, theme::WINDOW_CLIENT);
+            p.fill_rect(client, pal.window_client);
             let dirty = p.clip().intersect(&Rect::new(
                 client.x,
                 client.y,
@@ -2242,7 +2421,7 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
             }
         }
         WindowKind::WinApp => {
-            p.fill_rect(client, theme::WINDOW_CLIENT);
+            p.fill_rect(client, pal.window_client);
             let dirty = p.clip().intersect(&Rect::new(
                 client.x,
                 client.y,
@@ -2260,21 +2439,21 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
         if grip.w >= 10 && grip.h >= 10 {
             let hot = p.state(grip) != State::Idle;
             let grip_color = if hot {
-                WHITE
+                pal.on_accent
             } else if dark {
-                theme::TERM_DIM
+                pal.term_dim
             } else {
-                SIDE_ICON
+                pal.dim_text
             };
             if hot {
-                p.fill_round_rect(grip, 4, theme::ACCENT_STRONG, 255);
+                p.fill_round_rect(grip, theme::radius::SM, pal.accent_strong, 255);
             }
             for (i, j) in [(1, 0), (0, 1), (2, 0), (1, 1), (0, 2)] {
                 p.fill_round_rect(
                     Rect::new(grip.right() - 3 - i * 3, grip.bottom() - 3 - j * 3, 2, 2),
                     1,
                     grip_color,
-                    if hot { 255 } else { 135 },
+                    if hot || pal.high_contrast { 255 } else { 135 },
                 );
             }
         }
@@ -2283,19 +2462,27 @@ fn paint_window(p: &mut Painter, ui: &Ui, window: &Window) {
     p.replace_round(saved_round);
 
     let border = match (focused, dark) {
-        (true, true) => theme::TERM_PROMPT,
-        (true, false) => theme::BORDER_ACTIVE,
-        (false, true) => DARK_BORDER,
-        (false, false) => HAIRLINE,
+        (true, true) => pal.term_border_active,
+        (true, false) => pal.border_active,
+        (false, true) => pal.term_border_inactive,
+        (false, false) => pal.border_inactive,
     };
-    p.stroke_round_rect(r, radius, border, if focused { 230 } else { 180 });
+    let border_alpha = if pal.high_contrast {
+        255
+    } else if focused {
+        230
+    } else {
+        180
+    };
+    p.border_rect(r, radius, border, border_alpha);
 }
 
 fn paint_terminal(p: &mut Painter, ui: &Ui, client: Rect, focused: bool) {
     if client.is_empty() || !client.intersects(&p.clip()) {
         return;
     }
-    p.fill_rect(client, theme::TERM_BG);
+    let pal = p.palette();
+    p.fill_rect(client, pal.term_bg);
     let grid = layout::terminal_grid(client);
     let area = grid.area;
     let advance = grid.advance;
@@ -2312,13 +2499,18 @@ fn paint_terminal(p: &mut Painter, ui: &Ui, client: Rect, focused: bool) {
         let thumb = (view.visible * length / view.total).max(12).min(length);
         let offset = (length - thumb) * view.first / (view.total - view.visible);
         let left = client.right() - 9;
-        p.fill_round_rect(Rect::new(left, area.y, 4, length), 2, theme::TERM_DIM, 38);
+        p.fill_round_rect(Rect::new(left, area.y, 4, length), theme::radius::XS, pal.term_dim, 38);
         let color = if browsing {
-            theme::TERM_PROMPT
+            pal.term_prompt
         } else {
-            theme::TERM_DIM
+            pal.term_dim
         };
-        p.fill_round_rect(Rect::new(left, area.y + offset, 4, thumb), 2, color, 210);
+        p.fill_round_rect(
+            Rect::new(left, area.y + offset, 4, thumb),
+            theme::radius::XS,
+            color,
+            if pal.high_contrast { 255 } else { 210 },
+        );
     }
     let old = p.replace_clip(area);
     let x = area.x as i32;
@@ -2338,16 +2530,16 @@ fn paint_terminal(p: &mut Painter, ui: &Ui, client: Rect, focused: bool) {
         }
         let text = line.as_str();
         let color = if text.contains("failed") || text.starts_with("unknown command") {
-            theme::TERM_ERR
+            pal.term_err
         } else if text.starts_with("PE-KERNEL:") || text.starts_with("Hello from") {
-            theme::TERM_OK
+            pal.term_ok
         } else if text.starts_with("[pe-kernel]")
             || text.starts_with("RustOS")
             || text.starts_with("type 'help'")
         {
-            theme::TERM_DIM
+            pal.term_dim
         } else {
-            theme::TERM_FG
+            pal.term_fg
         };
         // The output grid counts Unicode glyphs, not UTF-8 bytes.
         for part in (skipped..parts).take(view.visible - row) {
@@ -2358,8 +2550,8 @@ fn paint_terminal(p: &mut Painter, ui: &Ui, client: Rect, focused: bool) {
             }
             let piece = line.segment(part * cols, cols);
             if let Some(rest) = piece.strip_prefix("rustos> ").filter(|_| part == 0) {
-                let pen = p.text(MONO_13, x, y, "rustos> ", theme::TERM_PROMPT, 255);
-                p.text(MONO_13, pen, y, rest, theme::TERM_FG, 255);
+                let pen = p.text(MONO_13, x, y, "rustos> ", pal.term_prompt, 255);
+                p.text(MONO_13, pen, y, rest, pal.term_fg, 255);
             } else {
                 p.text(MONO_13, x, y, piece, color, 255);
             }
@@ -2381,7 +2573,7 @@ fn paint_terminal(p: &mut Painter, ui: &Ui, client: Rect, focused: bool) {
             x,
             y as i32,
             counter.as_str(),
-            theme::TERM_PROMPT,
+            pal.term_prompt,
             255,
         );
         if area.w >= 300 {
@@ -2390,31 +2582,31 @@ fn paint_terminal(p: &mut Painter, ui: &Ui, client: Rect, focused: bool) {
                 area.right() as i32,
                 y as i32,
                 "Type to return to input",
-                theme::TERM_DIM,
+                pal.term_dim,
                 255,
             );
         }
         p.restore_clip(old);
         return;
     }
-    let pen = p.text(MONO_13, x, y as i32, "rustos> ", theme::TERM_PROMPT, 255) as usize;
+    let pen = p.text(MONO_13, x, y as i32, "rustos> ", pal.term_prompt, 255) as usize;
     let Some((input_rect, offset)) = layout::terminal_input(client, terminal) else {
         p.restore_clip(old);
         return;
     };
     match p.state(input_rect) {
-        State::Pressed => p.fill_rect_alpha(input_rect, theme::TERM_PROMPT, 58),
-        State::Hover => p.fill_rect_alpha(input_rect, theme::TERM_PROMPT, 24),
+        State::Pressed => p.fill_rect_alpha(input_rect, pal.term_prompt, 58),
+        State::Hover => p.fill_rect_alpha(input_rect, pal.term_prompt, 24),
         State::Idle => {}
     }
     let cursor = terminal.cursor();
     let input = &terminal.input().as_str()[offset..];
-    p.text(MONO_13, pen as i32, y as i32, input, theme::TERM_FG, 255);
+    p.text(MONO_13, pen as i32, y as i32, input, pal.term_fg, 255);
     let caret = pen + (cursor - offset) * advance;
     if focused {
-        p.fill_rect(Rect::new(caret, y + 2, 2, 15), theme::TERM_CURSOR);
+        p.fill_rect(Rect::new(caret, y + 2, 2, 15), pal.term_cursor);
     } else {
-        p.hline(caret, y + 16, advance - 1, theme::TERM_DIM);
+        p.hline(caret, y + 16, advance - 1, pal.term_dim);
     }
     p.restore_clip(old);
 }
@@ -2423,7 +2615,9 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
     if client.is_empty() || !client.intersects(&p.clip()) {
         return;
     }
-    p.fill_rect(client, theme::WINDOW_CLIENT);
+    let pal = p.palette();
+    let pad_x = theme::spacing::WINDOW_PAD_X;
+    p.fill_rect(client, pal.window_client);
 
     // Toolbar row.
     let toolbar = Rect::new(
@@ -2432,24 +2626,30 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
         client.w,
         layout::FM_TOOLBAR_H.min(client.h),
     );
-    p.fill_rect(toolbar, theme::FM_HEADER_BG);
+    p.fill_rect(toolbar, pal.header_bg);
     if toolbar.h > 0 {
         p.fill_rect_alpha(
             Rect::new(toolbar.x, toolbar.bottom().saturating_sub(1), toolbar.w, 1),
-            theme::FM_LINE,
-            200,
+            pal.line,
+            if pal.high_contrast { 255 } else { 200 },
         );
     }
     for (rect, icon) in [
         (layout::file_home_rect(client), Icon::Home),
         (layout::file_up_rect(client), Icon::ArrowUp),
     ] {
-        let state = p.state(rect);
-        p.light_control(state, rect, 6, false);
-        let fg = if state == State::Idle {
-            CRUMB_MUTED
+        let state = p.control_state(rect, true, false);
+        let style = p.control_surface(
+            state,
+            rect,
+            theme::radius::CONTROL,
+            false,
+            theme::ControlEmphasis::Subtle,
+        );
+        let fg = if state == crate::controls::ControlState::Idle {
+            pal.dim_text
         } else {
-            theme::FM_SELECTED_TEXT
+            style.fg
         };
         p.icon_centered(icon, rect, 18, fg, 255);
     }
@@ -2457,32 +2657,42 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
     let crumb = crate::workspace::path_rect(client, ui.desk.folder.is_some());
     if ui.desk.folder.is_some() {
         let r = crate::workspace::new_button(client);
-        p.fill_round_rect(r, 7, theme::ACCENT, 255);
-        match p.state(r) {
-            State::Pressed => p.fill_round_rect(r, 7, theme::SHADOW, 80),
-            State::Hover => p.fill_round_rect(r, 7, WHITE, 42),
-            _ => {}
-        }
+        let state = p.control_state(r, true, false);
+        let style = p.control_surface(
+            state,
+            r,
+            theme::radius::CONTROL,
+            false,
+            theme::ControlEmphasis::Primary,
+        );
         p.text_centered(
             SANS_SEMIBOLD_12,
             (r.x + r.w / 2) as i32,
             r.y as i32 + 5,
             "+ New folder",
-            WHITE,
-            255,
+            style.fg,
+            style.alpha,
         );
     }
     if !crumb.is_empty() {
-        p.fill_round_rect(crumb, 8, WHITE, 255);
-        let state = p.state(crumb);
-        p.light_control(state, crumb, 8, false);
-        p.stroke_round_rect(
+        p.fill_round_rect(crumb, theme::radius::MD, pal.input_bg, 255);
+        let state = p.control_state(crumb, true, false);
+        if state != crate::controls::ControlState::Idle {
+            p.control_surface(
+                state,
+                crumb,
+                theme::radius::MD,
+                false,
+                theme::ControlEmphasis::Subtle,
+            );
+        }
+        p.border_rect(
             crumb,
-            8,
-            if state == State::Idle {
-                HAIRLINE
+            theme::radius::MD,
+            if state == crate::controls::ControlState::Idle {
+                pal.border_inactive
             } else {
-                theme::ACCENT
+                pal.focus_ring
             },
             255,
         );
@@ -2498,11 +2708,11 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
     let sidebar_w = layout::FM_SIDEBAR_W.min(client.w);
     let sidebar = Rect::new(client.x, body_y, sidebar_w, body_h);
     if !sidebar.is_empty() {
-        p.fill_rect(sidebar, theme::FM_SIDEBAR_BG);
+        p.fill_rect(sidebar, pal.sidebar_bg);
         if sidebar.right() < client.right() {
             p.fill_rect(
                 Rect::new(sidebar.right().saturating_sub(1), sidebar.y, 1, sidebar.h),
-                theme::FM_LINE,
+                pal.line,
             );
         }
         paint_sidebar(p, client, ui.files.cwd());
@@ -2514,7 +2724,7 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
         return;
     }
     let list_area = Rect::new(list.x, body_y, list.w, body_h);
-    p.fill_rect(list_area, theme::WINDOW_CLIENT);
+    p.fill_rect(list_area, pal.window_client);
     let head_h = layout::FM_HEADER_H.saturating_sub(layout::FM_TOOLBAR_H);
     let head = Rect::new(list.x, body_y, list.w, head_h);
     let show_type = list.w >= 400;
@@ -2523,7 +2733,7 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
         .saturating_sub(if show_type { 162 } else { 80 });
     let type_x = list.right().saturating_sub(70);
     let head_y = head.y as i32 + (head_h as i32 - SANS12_LH) / 2;
-    let head_color = theme::DIM_TEXT;
+    let head_color = pal.dim_text;
     p.text(
         SANS_SEMIBOLD_12,
         list.x as i32 + 14,
@@ -2552,8 +2762,8 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
     }
     p.fill_rect_alpha(
         Rect::new(list.x, head.bottom().saturating_sub(1), list.w, 1),
-        theme::FM_LINE,
-        190,
+        pal.line,
+        if pal.high_contrast { 255 } else { 190 },
     );
 
     let rows = FileManager::rows_for_height(client.h, layout::FM_HEADER_H, theme::ROW_H);
@@ -2572,18 +2782,37 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
             continue;
         }
         let selected = index == ui.files.selected_index();
-        let text_color = if selected {
-            theme::FM_SELECTED_TEXT
+        let state = p.control_state(row, true, false);
+        let style = p.control_surface(
+            state,
+            crate::geom::inset(row, 2),
+            theme::radius::SM,
+            selected,
+            theme::ControlEmphasis::Subtle,
+        );
+        let text_color = if state == crate::controls::ControlState::Pressed {
+            style.fg
+        } else if selected {
+            pal.selected_text
         } else {
-            theme::TEXT
+            pal.text
         };
-        let state = p.state(row);
-        p.light_control(state, crate::geom::inset(row, 2), 5, selected);
+        let meta_color = if state == crate::controls::ControlState::Pressed {
+            style.fg
+        } else if selected {
+            pal.selected_text
+        } else {
+            pal.dim_text
+        };
         if selected {
             p.fill_round_rect(
                 Rect::new(row.x + 2, row.y + 5, 3, row.h.saturating_sub(10)),
                 1,
-                theme::ACCENT,
+                if state == crate::controls::ControlState::Pressed && pal.high_contrast {
+                    style.fg
+                } else {
+                    pal.accent
+                },
                 255,
             );
         } else if row.bottom() < list.bottom() {
@@ -2594,8 +2823,8 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
                     row.w.saturating_sub(20),
                     1,
                 ),
-                theme::FM_LINE,
-                90,
+                pal.line,
+                if pal.high_contrast { 180 } else { 90 },
             );
         }
 
@@ -2628,7 +2857,11 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
                 row.x as i32 + 12,
                 iy,
                 16,
-                theme::FM_FILE,
+                if pal.high_contrast {
+                    text_color
+                } else {
+                    theme::FM_FILE
+                },
                 255,
             );
         }
@@ -2650,11 +2883,7 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
             size_x as i32,
             text_y,
             size_buf.as_str(),
-            if selected {
-                theme::FM_SELECTED_TEXT
-            } else {
-                theme::DIM_TEXT
-            },
+            meta_color,
             255,
         );
         if show_type {
@@ -2673,11 +2902,7 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
                 } else {
                     "File"
                 },
-                if selected {
-                    theme::FM_SELECTED_TEXT
-                } else {
-                    theme::DIM_TEXT
-                },
+                meta_color,
                 255,
             );
         }
@@ -2696,10 +2921,10 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
         };
         p.text(
             SANS_12,
-            list.x as i32 + 14,
+            list.x as i32 + pad_x as i32,
             client.bottom() as i32 - 23,
             hint,
-            theme::DIM_TEXT,
+            pal.dim_text,
             255,
         );
     }
@@ -2714,7 +2939,7 @@ fn paint_files(p: &mut Painter, ui: &Ui, client: Rect) {
             } else {
                 "No matching files"
             },
-            theme::DIM_TEXT,
+            pal.dim_text,
             255,
         );
     }
@@ -2754,6 +2979,7 @@ fn paint_filename(p: &mut Painter, face: &Face, rect: Rect, name: &str, color: C
 }
 
 fn paint_breadcrumb(p: &mut Painter, pill: Rect, path: &str) {
+    let pal = p.palette();
     let old_clip = p.replace_clip(Rect::new(
         pill.x + 10,
         pill.y,
@@ -2777,15 +3003,16 @@ fn paint_breadcrumb(p: &mut Painter, pill: Rect, path: &str) {
         && !path.is_empty()
         && measure_text(SANS_14, prefix) + measure_text(SANS_SEMIBOLD_14, name) + 40 < pill.w as i32
     {
-        x = p.text(SANS_14, x, y, prefix, CRUMB_MUTED, 255) + 4;
-        p.icon(Icon::ChevronRight, x, y + 3, 13, theme::DIM_TEXT, 255);
+        x = p.text(SANS_14, x, y, prefix, pal.dim_text, 255) + 4;
+        p.icon(Icon::ChevronRight, x, y + 3, 13, pal.dim_text, 255);
         x += 16;
     }
-    p.text(SANS_SEMIBOLD_14, x, y, name, theme::TEXT, 255);
+    p.text(SANS_SEMIBOLD_14, x, y, name, pal.text, 255);
     p.restore_clip(old_clip);
 }
 
 fn paint_sidebar(p: &mut Painter, client: Rect, cwd: &str) {
+    let pal = p.palette();
     let y = client.y + layout::FM_TOOLBAR_H + 10;
     if y + SANS12_LH as usize > client.bottom() {
         return;
@@ -2793,10 +3020,10 @@ fn paint_sidebar(p: &mut Painter, client: Rect, cwd: &str) {
     if client.h >= 200 {
         p.text(
             SANS_SEMIBOLD_12,
-            client.x as i32 + 16,
+            client.x as i32 + theme::spacing::WINDOW_PAD_X as i32,
             y as i32,
             "PLACES",
-            theme::DIM_TEXT,
+            pal.dim_text,
             255,
         );
     }
@@ -2815,26 +3042,46 @@ fn paint_sidebar(p: &mut Painter, client: Rect, cwd: &str) {
         }
         let active =
             cwd.eq_ignore_ascii_case(path) || (path == "Desktop" && cwd.starts_with("Desktop/"));
-        p.light_control(p.state(row), row, 7, active);
+        let state = p.control_state(row, true, false);
+        let style = p.control_surface(
+            state,
+            row,
+            theme::radius::CONTROL,
+            active,
+            theme::ControlEmphasis::Subtle,
+        );
+        let pressed = state == crate::controls::ControlState::Pressed;
+        let icon_color = if pressed {
+            style.fg
+        } else if active {
+            pal.accent_strong
+        } else {
+            pal.dim_text
+        };
+        let label_color = if pressed {
+            style.fg
+        } else if active {
+            pal.selected_text
+        } else {
+            pal.text
+        };
         p.icon(
             icon,
             row.x as i32 + 8,
             row.y as i32 + 6,
             18,
-            if active {
-                theme::ACCENT_STRONG
-            } else {
-                SIDE_ICON
-            },
+            icon_color,
             255,
         );
-        let color = if active {
-            theme::FM_SELECTED_TEXT
-        } else {
-            SIDE_TEXT
-        };
         let face = if active { SANS_SEMIBOLD_14 } else { SANS_14 };
-        p.text(face, row.x as i32 + 34, row.y as i32 + 5, label, color, 255);
+        p.text(
+            face,
+            row.x as i32 + 34,
+            row.y as i32 + 5,
+            label,
+            label_color,
+            255,
+        );
     }
 }
 
@@ -2842,15 +3089,21 @@ fn paint_scrollbar(p: &mut Painter, track: Rect, first: usize, visible: usize, t
     if track.h < 12 || total <= visible || visible == 0 {
         return;
     }
+    let pal = p.palette();
     let length = (track.h * visible / total).max(14).min(track.h);
     let max_first = total.saturating_sub(visible);
     let offset = (track.h - length) * first.min(max_first) / max_first.max(1);
-    p.fill_round_rect(track, 2, theme::DIM_TEXT, 35);
+    p.fill_round_rect(
+        track,
+        theme::radius::XS,
+        pal.dim_text,
+        if pal.high_contrast { 90 } else { 35 },
+    );
     p.fill_round_rect(
         Rect::new(track.x, track.y + offset, track.w, length),
-        2,
-        theme::ACCENT,
-        170,
+        theme::radius::XS,
+        pal.accent,
+        if pal.high_contrast { 255 } else { 170 },
     );
 }
 
@@ -2858,29 +3111,31 @@ fn paint_settings(p: &mut Painter, ui: &Ui, client: Rect) {
     if client.is_empty() || !client.intersects(&p.clip()) {
         return;
     }
-    p.fill_rect(client, theme::WINDOW_CLIENT);
+    let pal = p.palette();
+    let pad_x = theme::spacing::WINDOW_PAD_X;
+    p.fill_rect(client, pal.window_client);
     let sys = &ui.system;
     p.text(
         SANS_SEMIBOLD_16,
-        client.x as i32 + 18,
+        client.x as i32 + pad_x as i32,
         client.y as i32 + 9,
         "System Settings",
-        theme::TEXT,
+        pal.text,
         255,
     );
     p.text(
         SANS_12,
-        client.x as i32 + 18,
+        client.x as i32 + pad_x as i32,
         client.y as i32 + 28,
         "Real device state · preferences saved to .rustos-settings",
-        theme::DIM_TEXT,
+        pal.dim_text,
         255,
     );
     p.hline(
-        client.x + 18,
+        client.x + pad_x,
         client.y + 42,
-        client.w.saturating_sub(36),
-        theme::FM_LINE,
+        client.w.saturating_sub(pad_x * 2),
+        pal.line,
     );
 
     let content = crate::system::settings_content(client);
@@ -2906,14 +3161,14 @@ fn paint_settings(p: &mut Painter, ui: &Ui, client: Rect) {
                     9 => "MICROPHONE & CAMERA",
                     _ => "DISPLAY & WORKSPACE",
                 },
-                theme::ACCENT,
+                pal.accent,
                 255,
             );
             p.hline(
                 rect.x + 2,
                 rect.y + rect.h.saturating_sub(5),
                 rect.w.saturating_sub(4),
-                theme::FM_LINE,
+                pal.line,
             );
             continue;
         }
@@ -2926,9 +3181,7 @@ fn paint_settings(p: &mut Painter, ui: &Ui, client: Rect) {
                     && sys.capture.microphone_available
                     && sys.capture.microphone_count > 0
             }
-            11 => {
-                sys.capture.initialized && sys.capture.microphone_available
-            }
+            11 => sys.capture.initialized && sys.capture.microphone_available,
             12 => {
                 sys.capture.initialized
                     && sys.capture.camera_available
@@ -2940,10 +3193,24 @@ fn paint_settings(p: &mut Painter, ui: &Ui, client: Rect) {
         };
         let focused = interactive && sys.settings_focus == row;
         if focused {
-            p.fill_round_rect(rect, 6, theme::ACCENT_LIGHT, 255);
-            p.stroke_round_rect(rect, 6, theme::ACCENT, 170);
-        } else if interactive && enabled && p.state(rect) != State::Idle {
-            p.fill_round_rect(rect, 6, theme::CONTROL_HOVER, 255);
+            p.control_surface(
+                crate::controls::ControlState::Focused,
+                rect,
+                theme::radius::CONTROL,
+                false,
+                theme::ControlEmphasis::Subtle,
+            );
+        } else if interactive && enabled {
+            let row_state = p.control_state(rect, true, false);
+            if row_state != crate::controls::ControlState::Idle {
+                p.control_surface(
+                    row_state,
+                    rect,
+                    theme::radius::CONTROL,
+                    false,
+                    theme::ControlEmphasis::Subtle,
+                );
+            }
         }
 
         let label = match row {
@@ -2971,8 +3238,12 @@ fn paint_settings(p: &mut Painter, ui: &Ui, client: Rect) {
             rect.x as i32 + 9,
             rect.y as i32 + (rect.h as i32 - SANS12_LH) / 2,
             label,
-            if !enabled { theme::DIM_TEXT } else { theme::TEXT },
-            if !enabled { 150 } else { 255 },
+            if !enabled {
+                pal.control_disabled_fg
+            } else {
+                pal.text
+            },
+            255,
         );
         let value_x = rect.x + label_w;
         let controls_w = if matches!(row, 6 | 7 | 10 | 12 | 16 | 17 | 18) {
@@ -2989,11 +3260,11 @@ fn paint_settings(p: &mut Painter, ui: &Ui, client: Rect) {
             rect.h,
         );
         let value_color = if !enabled {
-            theme::DIM_TEXT
+            pal.control_disabled_fg
         } else if interactive {
-            theme::ACCENT_STRONG
+            pal.accent_strong
         } else {
-            theme::TEXT
+            pal.text
         };
         match row {
             1 => {
@@ -3099,14 +3370,32 @@ fn paint_settings(p: &mut Painter, ui: &Ui, client: Rect) {
             16 => {
                 let mut text = Buf::new();
                 let resolution = crate::system::format_resolution(sys.prefs.resolution);
-                let _ = write!(text, "{} (current {} x {})", resolution.as_str(), ui.screen.w, ui.screen.h);
+                let _ = write!(
+                    text,
+                    "{} (current {} x {})",
+                    resolution.as_str(),
+                    ui.screen.w,
+                    ui.screen.h
+                );
                 paint_filename(p, SANS_SEMIBOLD_12, value_rect, text.as_str(), value_color);
             }
             17 => {
-                paint_filename(p, SANS_SEMIBOLD_12, value_rect, sys.prefs.theme.label(), value_color);
+                paint_filename(
+                    p,
+                    SANS_SEMIBOLD_12,
+                    value_rect,
+                    sys.prefs.theme.label(),
+                    value_color,
+                );
             }
             18 => {
-                paint_filename(p, SANS_SEMIBOLD_12, value_rect, sys.prefs.wallpaper.label(), value_color);
+                paint_filename(
+                    p,
+                    SANS_SEMIBOLD_12,
+                    value_rect,
+                    sys.prefs.wallpaper.label(),
+                    value_color,
+                );
             }
             19 => {
                 let status = if sys.settings_status.is_empty() {
@@ -3123,25 +3412,21 @@ fn paint_settings(p: &mut Painter, ui: &Ui, client: Rect) {
             let left = Rect::new(rect.right().saturating_sub(68), rect.y + 4, 30, rect.h - 8);
             let right = Rect::new(rect.right().saturating_sub(34), rect.y + 4, 30, rect.h - 8);
             let button = |p: &mut Painter, r: Rect, label: &str, on: bool| {
-                let state = p.state(r);
-                let (bg, fg, alpha) = if !on {
-                    (theme::WINDOW_BG, theme::DIM_TEXT, 110)
-                } else if state == State::Pressed {
-                    (theme::ACCENT_STRONG, WHITE, 255)
-                } else if state == State::Hover {
-                    (theme::CONTROL_HOVER_SELECTED, theme::ACCENT_STRONG, 255)
-                } else {
-                    (theme::WINDOW_BG, theme::ACCENT_STRONG, 255)
-                };
-                p.fill_round_rect(r, 5, bg, alpha);
-                p.stroke_round_rect(r, 5, if on { theme::ACCENT } else { theme::FM_LINE }, alpha);
+                let state = p.control_state(r, on, false);
+                let style = p.control_surface(
+                    state,
+                    r,
+                    theme::radius::CONTROL,
+                    false,
+                    theme::ControlEmphasis::Secondary,
+                );
                 p.text_centered(
                     SANS_SEMIBOLD_12,
                     (r.x + r.w / 2) as i32,
                     r.y as i32 + 4,
                     label,
-                    fg,
-                    alpha,
+                    style.fg,
+                    style.alpha,
                 );
             };
             match row {
@@ -3160,32 +3445,24 @@ fn paint_settings(p: &mut Painter, ui: &Ui, client: Rect) {
                         90,
                         rect.h - 8,
                     );
-                    let state = p.state(toggle);
                     let on = enabled
                         && match row {
                             8 => sys.audio.muted,
                             11 => sys.capture.microphone_active,
                             _ => sys.capture.camera_active,
                         };
-                    let bg = if !enabled {
-                        theme::WINDOW_BG
-                    } else if on {
-                        if state == State::Pressed {
-                            theme::ACCENT_STRONG
-                        } else {
-                            theme::ACCENT
-                        }
-                    } else if state == State::Hover {
-                        theme::CONTROL_HOVER_SELECTED
+                    let state = p.control_state(toggle, enabled, false);
+                    let emphasis = if on {
+                        theme::ControlEmphasis::Primary
                     } else {
-                        theme::WINDOW_BG
+                        theme::ControlEmphasis::Secondary
                     };
-                    p.fill_round_rect(toggle, 5, bg, if enabled { 255 } else { 110 });
-                    p.stroke_round_rect(
+                    let style = p.control_surface(
+                        state,
                         toggle,
-                        5,
-                        if on { theme::ACCENT } else { theme::FM_LINE },
-                        if enabled { 255 } else { 110 },
+                        theme::radius::CONTROL,
+                        false,
+                        emphasis,
                     );
                     p.text_centered(
                         SANS_SEMIBOLD_12,
@@ -3199,8 +3476,8 @@ fn paint_settings(p: &mut Painter, ui: &Ui, client: Rect) {
                             (_, true) => "Previewing",
                             (_, false) => "Off",
                         },
-                        if on { WHITE } else if enabled { theme::ACCENT_STRONG } else { theme::DIM_TEXT },
-                        if enabled { 255 } else { 120 },
+                        style.fg,
+                        style.alpha,
                     );
                 }
                 _ => {}
@@ -3226,35 +3503,41 @@ fn paint_devices(p: &mut Painter, ui: &Ui, client: Rect) {
     if client.is_empty() || !client.intersects(&p.clip()) {
         return;
     }
-    p.fill_rect(client, theme::WINDOW_CLIENT);
+    let pal = p.palette();
+    let pad_x = theme::spacing::WINDOW_PAD_X;
+    p.fill_rect(client, pal.window_client);
     let sys = &ui.system;
     p.text(
         SANS_SEMIBOLD_16,
-        client.x as i32 + 16,
+        client.x as i32 + pad_x as i32,
         client.y as i32 + 9,
         "Device Registry",
-        theme::TEXT,
+        pal.text,
         255,
     );
     let mut subtitle = Buf::new();
     if sys.devices.initialized {
-        let _ = write!(subtitle, "{} device(s) reported by the kernel registry", sys.devices.count);
+        let _ = write!(
+            subtitle,
+            "{} device(s) reported by the kernel registry",
+            sys.devices.count
+        );
     } else {
         let _ = write!(subtitle, "Driver registry snapshot not connected");
     }
     p.text(
         SANS_12,
-        client.x as i32 + 16,
+        client.x as i32 + pad_x as i32,
         client.y as i32 + 28,
         subtitle.as_str(),
-        theme::DIM_TEXT,
+        pal.dim_text,
         255,
     );
     p.hline(
-        client.x + 16,
+        client.x + pad_x,
         client.y + 42,
-        client.w.saturating_sub(32),
-        theme::FM_LINE,
+        client.w.saturating_sub(pad_x * 2),
+        pal.line,
     );
     let content = crate::system::devices_content(client);
     let old = p.replace_clip(content);
@@ -3265,7 +3548,7 @@ fn paint_devices(p: &mut Painter, ui: &Ui, client: Rect) {
             (content.x + content.w / 2) as i32,
             content.y as i32 + 28,
             "Device registry unavailable",
-            theme::TEXT,
+            pal.text,
             255,
         );
         p.text_centered(
@@ -3273,7 +3556,7 @@ fn paint_devices(p: &mut Painter, ui: &Ui, client: Rect) {
             (content.x + content.w / 2) as i32,
             content.y as i32 + 50,
             "No real device snapshot has been supplied",
-            theme::DIM_TEXT,
+            pal.dim_text,
             255,
         );
         p.restore_clip(old);
@@ -3285,7 +3568,7 @@ fn paint_devices(p: &mut Painter, ui: &Ui, client: Rect) {
             (content.x + content.w / 2) as i32,
             content.y as i32 + 28,
             "No devices reported",
-            theme::TEXT,
+            pal.text,
             255,
         );
         p.restore_clip(old);
@@ -3301,21 +3584,42 @@ fn paint_devices(p: &mut Painter, ui: &Ui, client: Rect) {
             break;
         }
         let selected = index == sys.devices_selected;
-        p.light_control(p.state(rect), rect, 6, selected);
+        let state = p.control_state(rect, true, false);
+        let style = p.control_surface(
+            state,
+            rect,
+            theme::radius::CONTROL,
+            selected,
+            theme::ControlEmphasis::Subtle,
+        );
+        let pressed = state == crate::controls::ControlState::Pressed;
         if selected {
             p.fill_round_rect(
                 Rect::new(rect.x + 1, rect.y + 6, 3, rect.h.saturating_sub(12)),
                 1,
-                theme::ACCENT,
+                if pressed && pal.high_contrast {
+                    style.fg
+                } else {
+                    pal.accent
+                },
                 255,
             );
         }
         let clip = Rect::new(rect.x + 9, rect.y, rect.w.saturating_sub(16), rect.h);
         let row_old = p.replace_clip(clip);
-        let color = if selected {
-            theme::FM_SELECTED_TEXT
+        let color = if pressed {
+            style.fg
+        } else if selected {
+            pal.selected_text
         } else {
-            theme::TEXT
+            pal.text
+        };
+        let detail_color = if pressed {
+            style.fg
+        } else if selected {
+            pal.selected_text
+        } else {
+            pal.dim_text
         };
         p.text(
             SANS_SEMIBOLD_14,
@@ -3346,8 +3650,8 @@ fn paint_devices(p: &mut Painter, ui: &Ui, client: Rect) {
             rect.x as i32 + 10,
             rect.y as i32 + 22,
             detail.as_str(),
-            if selected { theme::FM_SELECTED_TEXT } else { theme::DIM_TEXT },
-            220,
+            detail_color,
+            255,
         );
         p.restore_clip(row_old);
     }
@@ -3365,29 +3669,31 @@ fn paint_properties(p: &mut Painter, ui: &Ui, client: Rect) {
     if client.is_empty() || !client.intersects(&p.clip()) {
         return;
     }
-    p.fill_rect(client, theme::WINDOW_CLIENT);
+    let pal = p.palette();
+    let pad_x = theme::spacing::WINDOW_PAD_X;
+    p.fill_rect(client, pal.window_client);
     let sys = &ui.system;
     p.text(
         SANS_SEMIBOLD_16,
-        client.x as i32 + 16,
+        client.x as i32 + pad_x as i32,
         client.y as i32 + 9,
         "System Properties",
-        theme::TEXT,
+        pal.text,
         255,
     );
     p.text(
         SANS_12,
-        client.x as i32 + 16,
+        client.x as i32 + pad_x as i32,
         client.y as i32 + 28,
         "Live hardware, OS, network, audio and capture state",
-        theme::DIM_TEXT,
+        pal.dim_text,
         255,
     );
     p.hline(
-        client.x + 16,
+        client.x + pad_x,
         client.y + 42,
-        client.w.saturating_sub(32),
-        theme::FM_LINE,
+        client.w.saturating_sub(pad_x * 2),
+        pal.line,
     );
     let content = crate::system::properties_content(client);
     let old = p.replace_clip(content);
@@ -3408,14 +3714,14 @@ fn paint_properties(p: &mut Painter, ui: &Ui, client: Rect) {
                 rect.x as i32 + 2,
                 rect.y as i32 + 6,
                 row.label.as_str(),
-                theme::ACCENT,
+                pal.accent,
                 255,
             );
             p.hline(
                 rect.x + 2,
                 rect.y + rect.h.saturating_sub(5),
                 rect.w.saturating_sub(4),
-                theme::FM_LINE,
+                pal.line,
             );
         } else {
             let label_w = (rect.w * 30 / 100).clamp(112, 184);
@@ -3424,7 +3730,7 @@ fn paint_properties(p: &mut Painter, ui: &Ui, client: Rect) {
                 rect.x as i32 + 3,
                 rect.y as i32 + 3,
                 row.label.as_str(),
-                theme::DIM_TEXT,
+                pal.dim_text,
                 255,
             );
             let value_rect = Rect::new(
@@ -3433,7 +3739,7 @@ fn paint_properties(p: &mut Painter, ui: &Ui, client: Rect) {
                 rect.right().saturating_sub(label_w + 4),
                 rect.h,
             );
-            paint_filename(p, SANS_14, value_rect, row.value.as_str(), theme::TEXT);
+            paint_filename(p, SANS_14, value_rect, row.value.as_str(), pal.text);
         }
     }
     p.restore_clip(old);
@@ -3446,10 +3752,10 @@ fn paint_properties(p: &mut Painter, ui: &Ui, client: Rect) {
     );
     let footer = crate::system::properties_footer(client);
     p.hline(
-        client.x + 16,
-        client.y + client.h.saturating_sub(48),
-        client.w.saturating_sub(32),
-        theme::FM_LINE,
+        client.x + pad_x,
+        client.y + client.h.saturating_sub(theme::spacing::WINDOW_FOOTER_H),
+        client.w.saturating_sub(pad_x * 2),
+        pal.line,
     );
     for (rect, label) in [
         (footer[0], "Settings"),
@@ -3459,19 +3765,21 @@ fn paint_properties(p: &mut Painter, ui: &Ui, client: Rect) {
         if rect.is_empty() {
             continue;
         }
-        let state = p.state(rect);
-        p.light_control(state, rect, 7, false);
+        let state = p.control_state(rect, true, false);
+        let style = p.control_surface(
+            state,
+            rect,
+            theme::radius::CONTROL,
+            false,
+            theme::ControlEmphasis::Secondary,
+        );
         p.text_centered(
             SANS_SEMIBOLD_12,
             (rect.x + rect.w / 2) as i32,
             rect.y as i32 + 6,
             label,
-            if state == State::Idle {
-                theme::ACCENT_STRONG
-            } else {
-                theme::FM_SELECTED_TEXT
-            },
-            255,
+            style.fg,
+            style.alpha,
         );
     }
 }
@@ -3480,18 +3788,32 @@ fn paint_about(p: &mut Painter, ui: &Ui, client: Rect) {
     if client.is_empty() || !client.intersects(&p.clip()) {
         return;
     }
-    p.fill_rect(client, theme::WINDOW_CLIENT);
+    let pal = p.palette();
+    let pad_x = theme::spacing::WINDOW_PAD_X;
+    p.fill_rect(client, pal.window_client);
 
-    let logo = Rect::new(client.x + 18, client.y + 12, 42, 42);
-    p.fill_round_rect_gradient(logo, 12, theme::START_TOP, theme::START_BOTTOM, 255);
-    tide::mark(p, crate::geom::inset(logo, 5));
-    let tx = client.x as i32 + 73;
+    let logo = Rect::new(client.x + pad_x, client.y + 12, 42, 42);
+    if pal.high_contrast {
+        p.fill_round_rect(logo, theme::radius::CARD, pal.accent_strong, 255);
+        p.border_rect(logo, theme::radius::CARD, pal.border_active, 255);
+        tide::mark_colored(p, crate::geom::inset(logo, 5), pal.on_accent);
+    } else {
+        p.fill_round_rect_gradient(
+            logo,
+            theme::radius::CARD,
+            theme::START_TOP,
+            theme::START_BOTTOM,
+            255,
+        );
+        tide::mark(p, crate::geom::inset(logo, 5));
+    }
+    let tx = (client.x + pad_x + 54) as i32;
     p.text(
         SANS_SEMIBOLD_20,
         tx,
         client.y as i32 + 8,
         "RustOS Desktop",
-        theme::TEXT,
+        pal.text,
         255,
     );
     let mut version = Buf::new();
@@ -3501,14 +3823,14 @@ fn paint_about(p: &mut Painter, ui: &Ui, client: Rect) {
         tx,
         client.y as i32 + 34,
         version.as_str(),
-        theme::DIM_TEXT,
+        pal.dim_text,
         255,
     );
     p.hline(
-        client.x + 18,
+        client.x + pad_x,
         client.y + 66,
-        client.w.saturating_sub(36),
-        theme::FM_LINE,
+        client.w.saturating_sub(pad_x * 2),
+        pal.line,
     );
     let about = ui.about;
     let mut resolution = Buf::new();
@@ -3550,7 +3872,7 @@ fn paint_about(p: &mut Painter, ui: &Ui, client: Rect) {
             rect.x as i32,
             rect.y as i32 - 18,
             label,
-            theme::DIM_TEXT,
+            pal.dim_text,
             255,
         );
         let old = p.replace_clip(rect);
@@ -3564,7 +3886,7 @@ fn paint_about(p: &mut Painter, ui: &Ui, client: Rect) {
             rect.x as i32,
             rect.y as i32,
             value.as_str(),
-            theme::TEXT,
+            pal.text,
             255,
         );
         p.restore_clip(old);
@@ -4104,6 +4426,78 @@ mod tests {
             ui.handle_mouse(MousePacket::default());
             flush(&mut ui, &mut applied, &mut expected);
             assert!(ui.menu.open);
+        }
+    }
+
+    #[test]
+    fn high_contrast_scene_matches_full_redraw_at_standard_resolutions() {
+        use crate::system::ThemeMode;
+
+        for (width, height) in layout::STANDARD_RESOLUTIONS {
+            let mut ui = Ui::new(width, height);
+            ui.system.prefs.theme = ThemeMode::HighContrast;
+            ui.open_window(WindowKind::Settings);
+            while ui.take_damage().is_some() {}
+
+            let mut full_mem = std::vec![0u8; width * height * 4];
+            let mut part_mem = std::vec![0u8; width * height * 4];
+            let mut full = surface(&mut full_mem, width, height);
+            let mut part = surface(&mut part_mem, width, height);
+            let screen = Rect::new(0, 0, width, height);
+            paint_scene(&mut full, screen, &ui);
+
+            let clips = [
+                Rect::new(0, 0, width / 2, height / 2),
+                Rect::new(width / 3, height / 3, width / 2, height / 2),
+                Rect::new(0, height.saturating_sub(64), width, 64),
+            ];
+            for clip in clips {
+                paint_scene(&mut part, clip, &ui);
+                for y in clip.y..clip.bottom() {
+                    for x in clip.x..clip.right() {
+                        assert_eq!(
+                            full.read_word(x, y),
+                            part.read_word(x, y),
+                            "HC pixel {x},{y} differs in clip {clip:?} at {width}x{height}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn control_surface_renders_distinct_pixels_for_each_state() {
+        use crate::controls::ControlState;
+        use crate::system::ThemeMode;
+
+        let rect = Rect::new(6, 6, 84, 32);
+        for mode in ThemeMode::ALL {
+            let pal = theme::palette(mode);
+            let render = |state: ControlState| {
+                let mut mem = [0u8; 96 * 44 * 4];
+                let mut s = surface(&mut mem, 96, 44);
+                s.fill(pal.window_client);
+                let mut p = Painter::with_theme(&mut s, Rect::new(0, 0, 96, 44), mode);
+                let _ = p.control_surface(
+                    state,
+                    rect,
+                    theme::radius::CONTROL,
+                    false,
+                    theme::ControlEmphasis::Secondary,
+                );
+                mem
+            };
+            let idle = render(ControlState::Idle);
+            let hover = render(ControlState::Hover);
+            let pressed = render(ControlState::Pressed);
+            let focused = render(ControlState::Focused);
+            let disabled = render(ControlState::Disabled);
+
+            assert_ne!(idle, hover, "{mode:?}: idle and hover pixels matched");
+            assert_ne!(hover, pressed, "{mode:?}: hover and pressed pixels matched");
+            assert_ne!(idle, focused, "{mode:?}: idle and focused pixels matched");
+            assert_ne!(idle, disabled, "{mode:?}: idle and disabled pixels matched");
         }
     }
 }

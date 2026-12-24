@@ -9,6 +9,69 @@ use crate::ui::Ui;
 use crate::wm::{Hit, WindowKind};
 use rustos_console::Rect;
 
+/// Unified interactive visual state shared by hit testing, keyboard focus
+/// and the compositor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ControlState {
+    Idle,
+    Hover,
+    Pressed,
+    Focused,
+    Disabled,
+}
+
+impl ControlState {
+    pub const ALL: [Self; 5] = [
+        Self::Idle,
+        Self::Hover,
+        Self::Pressed,
+        Self::Focused,
+        Self::Disabled,
+    ];
+
+    /// Resolve a control's state with deterministic priority:
+    /// `Disabled` overrides all pointer/focus feedback; otherwise
+    /// `Pressed > Hover > Focused > Idle`.
+    pub const fn resolve(enabled: bool, focused: bool, hovered: bool, pressed: bool) -> Self {
+        if !enabled {
+            Self::Disabled
+        } else if pressed {
+            Self::Pressed
+        } else if hovered {
+            Self::Hover
+        } else if focused {
+            Self::Focused
+        } else {
+            Self::Idle
+        }
+    }
+
+    /// True when the control can respond to pointer or keyboard activation.
+    pub const fn is_interactive(self) -> bool {
+        !matches!(self, Self::Disabled)
+    }
+
+    /// True when the control should render a keyboard focus frame.
+    pub const fn shows_focus(self) -> bool {
+        matches!(self, Self::Focused)
+    }
+}
+
+/// Resolve the live [`ControlState`] of `rect` against `ui`'s hover and press
+/// capture state.
+pub fn control_state(ui: &Ui, rect: Rect, enabled: bool, focused: bool) -> ControlState {
+    if rect.is_empty() {
+        return if enabled {
+            ControlState::Idle
+        } else {
+            ControlState::Disabled
+        };
+    }
+    let hovered = ui.hover_rect() == Some(rect);
+    let pressed = ui.pressed_rect() == Some(rect);
+    ControlState::resolve(enabled, focused, hovered, pressed)
+}
+
 /// Stable identities keep two controls with the same action (or the same
 /// bounds in different windows) distinct. Row indices include scroll offset.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -365,5 +428,75 @@ impl Capture {
             }
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::input::{Buttons, MousePacket};
+
+    #[test]
+    fn control_state_precedence_is_deterministic() {
+        assert_eq!(ControlState::resolve(false, true, true, true), ControlState::Disabled);
+        assert!(!ControlState::Disabled.is_interactive());
+        assert!(!ControlState::Disabled.shows_focus());
+
+        assert_eq!(ControlState::resolve(true, true, true, true), ControlState::Pressed);
+        assert_eq!(ControlState::resolve(true, true, true, false), ControlState::Hover);
+        assert_eq!(ControlState::resolve(true, true, false, false), ControlState::Focused);
+        assert!(ControlState::Focused.shows_focus());
+        assert_eq!(ControlState::resolve(true, false, false, false), ControlState::Idle);
+        assert!(ControlState::Idle.is_interactive());
+    }
+
+    #[test]
+    fn capture_binds_press_and_ignores_excursions() {
+        let a = Widget {
+            control: Control::Start,
+            rect: Rect::new(0, 752, 48, 48),
+        };
+        let b = Widget {
+            control: Control::Clock,
+            rect: Rect::new(1176, 753, 104, 47),
+        };
+        let mut capture = Capture::default();
+        capture.begin(a);
+        assert_eq!(capture.release(Target::Widget(b)), None);
+
+        capture.begin(a);
+        assert_eq!(capture.release(Target::Widget(a)), Some(Control::Start));
+
+        capture.begin(a);
+        capture.cancel();
+        assert_eq!(capture.release(Target::Widget(a)), None);
+    }
+
+    #[test]
+    fn live_control_state_tracks_hover_press_focus_and_disabled() {
+        let mut ui = Ui::new(1280, 800);
+        let start = layout::start_button(ui.work);
+        assert_eq!(control_state(&ui, start, true, false), ControlState::Idle);
+        assert_eq!(control_state(&ui, start, true, true), ControlState::Focused);
+        assert_eq!(control_state(&ui, start, false, true), ControlState::Disabled);
+
+        let target = Point::new(start.x as i32 + 12, start.y as i32 + 12);
+        let _ = ui.handle_mouse(MousePacket {
+            dx: target.x - ui.cursor.x,
+            dy: target.y - ui.cursor.y,
+            ..MousePacket::default()
+        });
+        assert_eq!(control_state(&ui, start, true, false), ControlState::Hover);
+        assert_eq!(control_state(&ui, start, false, false), ControlState::Disabled);
+
+        let _ = ui.handle_mouse(MousePacket {
+            buttons: Buttons {
+                left: true,
+                ..Buttons::default()
+            },
+            ..MousePacket::default()
+        });
+        assert_eq!(control_state(&ui, start, true, true), ControlState::Pressed);
+        assert_eq!(control_state(&ui, start, false, true), ControlState::Disabled);
     }
 }

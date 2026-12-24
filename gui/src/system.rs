@@ -126,14 +126,22 @@ pub const DISPLAY_RESOLUTIONS: [(u16, u16); 3] = [(1280, 800), (1600, 900), (192
 pub enum ThemeMode {
     Dark,
     Light,
+    HighContrast,
 }
 
 impl ThemeMode {
+    pub const ALL: [Self; 3] = [Self::Dark, Self::Light, Self::HighContrast];
+
     pub const fn label(self) -> &'static str {
         match self {
             Self::Dark => "Dark",
             Self::Light => "Light",
+            Self::HighContrast => "High Contrast",
         }
+    }
+
+    pub const fn is_high_contrast(self) -> bool {
+        matches!(self, Self::HighContrast)
     }
 }
 
@@ -636,6 +644,7 @@ impl SettingsPrefs {
         let _ = writeln!(out, "theme={}", match self.theme {
             ThemeMode::Dark => "dark",
             ThemeMode::Light => "light",
+            ThemeMode::HighContrast => "high-contrast",
         });
         let _ = writeln!(out, "wallpaper={}", match self.wallpaper {
             WallpaperChoice::Tide => "tide",
@@ -689,6 +698,7 @@ impl SettingsPrefs {
                     prefs.theme = match value {
                         "dark" => ThemeMode::Dark,
                         "light" => ThemeMode::Light,
+                        "high-contrast" => ThemeMode::HighContrast,
                         _ => return None,
                     };
                 }
@@ -1616,11 +1626,20 @@ impl Ui {
         true
     }
 
-    pub(crate) fn settings_cycle_theme(&mut self, _dir: i8) -> bool {
+    pub(crate) fn settings_cycle_theme(&mut self, dir: i8) -> bool {
         self.ensure_settings_loaded();
-        let next = match self.system.prefs.theme {
-            ThemeMode::Dark => ThemeMode::Light,
-            ThemeMode::Light => ThemeMode::Dark,
+        let next = if dir < 0 {
+            match self.system.prefs.theme {
+                ThemeMode::Dark => ThemeMode::HighContrast,
+                ThemeMode::Light => ThemeMode::Dark,
+                ThemeMode::HighContrast => ThemeMode::Light,
+            }
+        } else {
+            match self.system.prefs.theme {
+                ThemeMode::Dark => ThemeMode::Light,
+                ThemeMode::Light => ThemeMode::HighContrast,
+                ThemeMode::HighContrast => ThemeMode::Dark,
+            }
         };
         self.system.prefs.theme = next;
         self.system.push_action(SystemAction::SetTheme(next));
@@ -1704,9 +1723,8 @@ impl Ui {
             SystemControl::SettingsCameraToggle => self.settings_toggle_camera(),
             SystemControl::SettingsResolutionPrev => self.settings_cycle_resolution(-1),
             SystemControl::SettingsResolutionNext => self.settings_cycle_resolution(1),
-            SystemControl::SettingsThemePrev | SystemControl::SettingsThemeNext => {
-                self.settings_cycle_theme(1)
-            }
+            SystemControl::SettingsThemePrev => self.settings_cycle_theme(-1),
+            SystemControl::SettingsThemeNext => self.settings_cycle_theme(1),
             SystemControl::SettingsWallpaperPrev | SystemControl::SettingsWallpaperNext => {
                 self.settings_cycle_wallpaper(1)
             }
@@ -2025,11 +2043,10 @@ impl Ui {
 }
 
 pub fn settings_content(client: Rect) -> Rect {
-    Rect::new(
-        client.x.saturating_add(18),
-        client.y.saturating_add(44),
-        client.w.saturating_sub(36),
-        client.h.saturating_sub(54),
+    layout::window_content_rect(
+        client,
+        theme::spacing::WINDOW_HEADER_H,
+        theme::spacing::WINDOW_BOTTOM_PAD,
     )
 }
 
@@ -2108,11 +2125,10 @@ pub fn settings_action_at(
 }
 
 pub fn devices_content(client: Rect) -> Rect {
-    Rect::new(
-        client.x.saturating_add(14),
-        client.y.saturating_add(44),
-        client.w.saturating_sub(28),
-        client.h.saturating_sub(54),
+    layout::window_content_rect(
+        client,
+        theme::spacing::WINDOW_HEADER_H,
+        theme::spacing::WINDOW_BOTTOM_PAD,
     )
 }
 
@@ -2149,11 +2165,10 @@ pub fn devices_hit(ui: &Ui, client: Rect, point: Point) -> Option<(SystemControl
 }
 
 pub fn properties_content(client: Rect) -> Rect {
-    Rect::new(
-        client.x.saturating_add(16),
-        client.y.saturating_add(44),
-        client.w.saturating_sub(32),
-        client.h.saturating_sub(44 + 48),
+    layout::window_content_rect(
+        client,
+        theme::spacing::WINDOW_HEADER_H,
+        theme::spacing::WINDOW_FOOTER_H,
     )
 }
 
@@ -2172,9 +2187,9 @@ pub fn property_row_rect(client: Rect, visible_row: usize) -> Rect {
 }
 
 pub fn properties_footer(client: Rect) -> [Rect; 3] {
-    let y = client.bottom().saturating_sub(44);
-    let pad = 16usize;
-    let gap = 8usize;
+    let y = client.bottom().saturating_sub(theme::spacing::WINDOW_HEADER_H);
+    let pad = theme::spacing::WINDOW_PAD_X;
+    let gap = theme::spacing::CONTROL_GAP;
     let usable = client.w.saturating_sub(pad * 2 + gap * 2);
     let w = usable / 3;
     [
@@ -2209,22 +2224,9 @@ pub fn paint_system_header(
     title: &str,
     subtitle: &str,
 ) {
-    p.text(
-        face,
-        x,
-        y,
-        title,
-        theme::TEXT,
-        255,
-    );
-    p.text(
-        &rustos_type::SANS_12,
-        x,
-        y + 21,
-        subtitle,
-        theme::DIM_TEXT,
-        255,
-    );
+    let pal = p.palette();
+    p.text(face, x, y, title, pal.text, 255);
+    p.text(&rustos_type::SANS_12, x, y + 21, subtitle, pal.dim_text, 255);
 }
 
 #[cfg(test)]
@@ -3021,5 +3023,48 @@ mod tests {
         paint_scene(&mut s, Rect::new(0, 0, w, h), &ui);
         let changed = (0..w * h).filter(|&i| memory[i * 4] != 0).count();
         assert!(changed > 100_000, "exchange scene too blank: {changed}");
+    }
+
+    #[test]
+    fn high_contrast_theme_cycles_bidirectionally_and_persists() {
+        let mut ui = empty_ui(1280, 800);
+        assert_eq!(ui.system.prefs.theme, ThemeMode::Dark);
+        assert!(ui.settings_cycle_theme(1));
+        assert_eq!(ui.system.prefs.theme, ThemeMode::Light);
+        assert!(ui.settings_cycle_theme(1));
+        assert_eq!(ui.system.prefs.theme, ThemeMode::HighContrast);
+        assert_eq!(ui.system.prefs.theme.label(), "High Contrast");
+        assert!(ui.system.prefs.theme.is_high_contrast());
+
+        let encoded = ui.system.prefs.encode();
+        let decoded = SettingsPrefs::decode(encoded.as_str().as_bytes()).expect("decode hc prefs");
+        assert_eq!(decoded.theme, ThemeMode::HighContrast);
+
+        assert!(ui.settings_cycle_theme(1));
+        assert_eq!(ui.system.prefs.theme, ThemeMode::Dark);
+        assert!(ui.settings_cycle_theme(-1));
+        assert_eq!(ui.system.prefs.theme, ThemeMode::HighContrast);
+        assert!(ui.settings_cycle_theme(-1));
+        assert_eq!(ui.system.prefs.theme, ThemeMode::Light);
+    }
+
+    #[test]
+    fn system_windows_share_identical_horizontal_padding() {
+        let client = Rect::new(40, 60, 620, 460);
+        let settings = settings_content(client);
+        let devices = devices_content(client);
+        let props = properties_content(client);
+        let footer = properties_footer(client);
+        let pad = theme::spacing::WINDOW_PAD_X;
+
+        assert_eq!(settings.x - client.x, pad);
+        assert_eq!(client.right() - settings.right(), pad);
+        assert_eq!(devices.x - client.x, pad);
+        assert_eq!(client.right() - devices.right(), pad);
+        assert_eq!(props.x - client.x, pad);
+        assert_eq!(client.right() - props.right(), pad);
+        assert_eq!(footer[0].x - client.x, pad);
+        assert_eq!(settings.y, devices.y);
+        assert_eq!(devices.y, props.y);
     }
 }

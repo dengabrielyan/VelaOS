@@ -12,14 +12,17 @@ pub const ROW: usize = 21;
 pub const ADV: usize = 8;
 
 pub fn controls(c: Rect) -> [Rect; 4] {
+    let pad = crate::theme::spacing::WINDOW_PAD_X;
+    let gap = crate::theme::spacing::CONTROL_GAP;
+    let h = crate::theme::spacing::PREFERRED_HIT_TARGET;
     [
-        Rect::new(c.x + 12, c.y + 5, 58, 28),
-        Rect::new(c.x + 74, c.y + 5, 58, 28),
-        Rect::new(c.right().saturating_sub(100), c.y + 5, 88, 28),
+        Rect::new(c.x + pad, c.y + 6, 58, h),
+        Rect::new(c.x + pad + 58 + gap, c.y + 6, 58, h),
+        Rect::new(c.right().saturating_sub(88 + pad), c.y + 6, 88, h),
         Rect::new(
-            c.x + 12,
+            c.x + pad,
             c.y + 42,
-            c.w.saturating_sub(24),
+            c.w.saturating_sub(pad * 2),
             c.h.saturating_sub(76),
         ),
     ]
