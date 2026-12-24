@@ -71,7 +71,7 @@ The working codebase currently contains:
   COM, Win32k/USER32/GDI compatibility and 32-bit WoW64 are not supported.
   `ChromeSetup.exe` and similar installers are explicitly outside the current
   scope.
-- **Tooling and QA** — sequential host-test suites, UEFI image assembly,
+- **Tooling and verification** — sequential host-test suites, UEFI image assembly,
   headless QEMU smoke scripts, artifact/hash checks and a single
   `tools/rebuild-rustos.sh` entry point.
 
@@ -93,8 +93,7 @@ The current direction is the project's own clean Rust OS architecture:
 higher-half kernel work, a real SMP scheduler, ELF64 user programs, service
 isolation and moving the GUI/network/browser services out of Ring 0 over time.
 See [`SYSCALL-ARCH.md`](SYSCALL-ARCH.md) for the neutral syscall/VM design
-notes and [`docs/os-spec`](docs/os-spec) for the requirements/specification
-documents included in the repository.
+notes.
 
 ## Repository layout
 
@@ -111,8 +110,8 @@ documents included in the repository.
 | `process-vm/`, `usermode/`, `elf-user/`, `pe-user/` | Process VM, Ring-3 and executable-loader work |
 | `audio/`, `capture/`, `wifi/` | Audio, capture and Wi-Fi components/contracts |
 | `pe-kernel/`, `pe-loader/`, `win32-shim/`, `win-runtime/`, `win-gui/` | Secondary PE32+/Win32 compatibility experiments |
-| `stage1-qa/`, `stage2-qa/`, `desktop-qa/`, `mvp-qa/` | Image assembly and QEMU acceptance tooling |
-| `tools/` | Build/pack/check pipeline and disk helpers |
+| `tools/` | Build, image assembly (`make-image.py`), checks and disk helpers |
+| `dist/` | Generated boot images (ignored by Git; created by `--quick`) |
 | `vm/` | QEMU launcher, persistent-image helpers and exchange tools |
 
 Each subproject contains its own README where applicable.
@@ -131,7 +130,7 @@ Each subproject contains its own README where applicable.
 
 - `git`, `python3`, `qemu-system-x86_64`, OVMF firmware (for example
   `/usr/share/ovmf/OVMF.fd`), and KVM (recommended) or the `tcg` accelerator;
-- optionally `sgdisk`, `fsck.vfat`/dosfs tools and `shellcheck` for QA scripts.
+- optionally `sgdisk`, `fsck.vfat`/dosfs tools and `shellcheck` for tooling scripts.
 
 The first build needs access to crates.io (or a populated Cargo cache) because
 the HTTPS/client crates and test dependencies are normal Cargo dependencies.
@@ -160,9 +159,9 @@ The output EFI is
 `tools/rebuild-rustos.sh --quick` builds from the `kernel-v3` directory (where
 the required `getrandom` custom-backend configuration is located), copies the
 result to `kernel-v3/build/kernel-v3-gui.efi`, repacks the official images
-under `stage2-qa/dist/` and verifies their hashes and embedded kernel.
+under `dist/` and verifies their hashes and embedded kernel.
 
-### Canonical build/QA pipeline
+### Canonical build and verification pipeline
 
 Run commands from the repository root. The pipeline enforces sequential
 compilation (`CARGO_BUILD_JOBS=2`, `nice -n 10`), checks free memory and
@@ -193,7 +192,7 @@ through `.gitignore`; they must not be committed.
 ./vm/run-rustos-vm.sh image
 ```
 
-The launcher uses `stage2-qa/dist/rustos-stage2.img`, a temporary QEMU
+The launcher uses `dist/rustos-stage2.img`, a temporary QEMU
 snapshot for the boot disk and a persistent host data image for Home. For a
 headless/serial run use `--headless`; force TCG with `RUSTOS_ACCEL=tcg`.
 See [`vm/README.md`](vm/README.md) for pointer, display and persistent-image

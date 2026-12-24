@@ -61,6 +61,11 @@ vm/share/inbox/*
 # Internal work logs and local backups (not part of the public release)
 .wave-mvp/
 work/
+/mvp-qa/
+/desktop-qa/
+/stage1-qa/
+/stage2-qa/
+/docs/os-spec/
 data-disk/data-disk
 /OS-CURRENT-STATE.ru.md
 /PROJECT-STATUS.md

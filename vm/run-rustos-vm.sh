@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Boot RustOS in QEMU. Boot disk writes use a temporary snapshot.
+# Boot VelaOS in QEMU. Boot disk writes use a temporary snapshot.
 # Usage:
-#   ./run-rustos-vm.sh              # local Stage 2 build if available
+#   ./run-rustos-vm.sh              # local dist/ image if available
 #   ./run-rustos-vm.sh --headless   # serial console on stdout, no window
 #   ./run-rustos-vm.sh physical     # explicitly use the installed disk
 #   ./run-rustos-vm.sh image        # use a disk image only
@@ -9,8 +9,7 @@ set -euo pipefail
 
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 STAGED_IMG="${RUSTOS_STAGED_IMG:-/run/media/${USER:-user}/RustOS/rustos.img}"
-DESKTOP_IMG="$HERE/../stage2-qa/dist/rustos-stage2.img"
-LOCAL_IMG="$HERE/../tools/dist/rustos.img"
+DESKTOP_IMG="$HERE/../dist/rustos-stage2.img"
 OVMF="${RUSTOS_OVMF:-/usr/share/ovmf/OVMF.fd}"
 ACCEL="${RUSTOS_ACCEL:-kvm}"
 
@@ -40,7 +39,7 @@ DISK=""
 MODE_DESC=""
 if [[ $MODE == auto || $MODE == image ]] && [[ -r $DESKTOP_IMG ]]; then
     DISK="$DESKTOP_IMG"
-    MODE_DESC="Stage 2 image $DISK (snapshot overlay)"
+    MODE_DESC="VelaOS image $DISK (snapshot overlay)"
 elif [[ $MODE == physical && -b /dev/sda && -r /dev/sda ]]; then
     DISK=/dev/sda
     MODE_DESC="physical disk /dev/sda (snapshot overlay)"
@@ -48,17 +47,14 @@ elif [[ $MODE == physical ]]; then
     echo "run-rustos-vm: /dev/sda is unavailable" >&2
     exit 1
 elif [[ $MODE == image || $MODE == auto ]]; then
-    for candidate in "$STAGED_IMG" "$LOCAL_IMG"; do
-        if [[ -r $candidate ]]; then
-            DISK="$candidate"
-            MODE_DESC="image $candidate (snapshot overlay)"
-            break
-        fi
-    done
+    if [[ -r $STAGED_IMG ]]; then
+        DISK="$STAGED_IMG"
+        MODE_DESC="image $DISK (snapshot overlay)"
+    fi
 fi
 
 if [[ -z $DISK ]]; then
-    echo "run-rustos-vm: no bootable disk found (/dev/sda or RustOS image)" >&2
+    echo "run-rustos-vm: no bootable disk found (run tools/rebuild-rustos.sh --quick first)" >&2
     exit 1
 fi
 
@@ -79,7 +75,7 @@ source "$HERE/capture.sh"
 source "$HERE/audio.sh"
 
 QEMU=(qemu-system-x86_64
-    -name "RustOS VM"
+    -name "VelaOS VM"
     -machine q35
     -accel "$ACCEL"
     -m 512M

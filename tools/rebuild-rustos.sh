@@ -2,7 +2,7 @@
 # Canonical RustOS build / test / pack / smoke pipeline.
 #
 # Usage:
-#   ./tools/rebuild-rustos.sh --quick   build UEFI EFI, repack stage2-qa/dist,
+#   ./tools/rebuild-rustos.sh --quick   build UEFI EFI, repack dist/,
 #                                      verify hashes and embedded ESP kernel
 #   ./tools/rebuild-rustos.sh --tests   run sequential host tests
 #   ./tools/rebuild-rustos.sh --qemu    one headless SMP QEMU smoke on dist
@@ -130,7 +130,7 @@ fi
 
 BUILD_EFI="$ROOT/kernel-v3/build/kernel-v3-gui.efi"
 TARGET_EFI="$ROOT/kernel-v3/target/x86_64-unknown-uefi/release/rustos-kernel-v3.efi"
-DIST_DIR="$ROOT/stage2-qa/dist"
+DIST_DIR="$ROOT/dist"
 DIST_IMAGE="$DIST_DIR/rustos-stage2.img"
 ARTIFACT_DIR="$ROOT/artifacts/rebuild-rustos"
 MIN_MEM_KIB=$((2 * 1024 * 1024))
@@ -145,7 +145,7 @@ mem_available_kib() {
 
 rustos_qemu_pids() {
     ps -eo pid=,comm=,args= 2>/dev/null \
-        | awk '$2 ~ /^qemu-system/ && tolower($0) ~ /(rustos|stage2-qa\/dist\/rustos|mvp-qa)/ { print $1 }'
+        | awk '$2 ~ /^qemu-system/ && tolower($0) ~ /(rustos|velaos|dist\/rustos)/ { print $1 }'
 }
 
 compiler_pids() {
@@ -228,7 +228,7 @@ run_tests() {
 run_build_and_pack() {
     check_resources "build"
     [[ -f "$ROOT/kernel-v3/Cargo.toml" ]] || die "kernel-v3/Cargo.toml not found"
-    [[ -f "$ROOT/stage2-qa/make-stage2-esp.py" ]] || die "stage2-qa/make-stage2-esp.py not found"
+    [[ -f "$ROOT/tools/make-image.py" ]] || die "tools/make-image.py not found"
     command -v cp >/dev/null 2>&1 || die "build: cp not found"
 
     log "BUILD kernel-v3 release x86_64-unknown-uefi --features uefi,gui (Cargo jobs=2, nice 10)"
@@ -244,12 +244,12 @@ run_build_and_pack() {
     cp -- "$TARGET_EFI" "$BUILD_EFI"
     log "BUILD PASS: $BUILD_EFI ($(stat -c '%s' "$BUILD_EFI") bytes, sha256 $(sha256sum "$BUILD_EFI" | awk '{print $1}'))"
 
-    log "PACK stage2-qa/dist from $BUILD_EFI"
-    python3 "$ROOT/stage2-qa/make-stage2-esp.py" \
+    log "PACK dist from $BUILD_EFI"
+    python3 "$ROOT/tools/make-image.py" \
         --kernel "$BUILD_EFI" \
         --out-dir "$DIST_DIR" \
         --skip-qemu-note \
-        || die "make-stage2-esp.py failed"
+        || die "make-image.py failed"
 
     log "CHECK artifact consistency"
     "$SCRIPT_DIR/check-rustos-artifacts.sh" \

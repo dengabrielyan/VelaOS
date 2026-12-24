@@ -79,7 +79,7 @@ def scan() -> tuple[list[tuple[int, str, str]], list[tuple[int, str, str]]]:
         low = cmd.lower()
         rustos_qemu = (
             comm.startswith("qemu-system")
-            and ("rustos" in low or "/mvp-qa" in low or "/mvpqa" in low)
+            and ("rustos" in low or "velaos" in low or "/dist/rustos" in low)
         )
         if rustos_qemu:
             qemu.append((pid, cmd, cwd))

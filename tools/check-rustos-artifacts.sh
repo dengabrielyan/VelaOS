@@ -66,17 +66,17 @@ manifest_value() {
     printf '%s' "$value"
 }
 
-[[ -f "$ROOT/stage2-qa/make-stage2-esp.py" ]] \
-    || die "missing stage2-qa/make-stage2-esp.py"
-[[ -f "$ROOT/stage2-qa/dist/SHA256SUMS" ]] \
-    || die "missing stage2-qa/dist/SHA256SUMS (repack the image first)"
+[[ -f "$ROOT/tools/make-image.py" ]] \
+    || die "missing tools/make-image.py"
+[[ -f "$ROOT/dist/SHA256SUMS" ]] \
+    || die "missing dist/SHA256SUMS (repack the image first)"
 
 BUILD_EFI="$ROOT/kernel-v3/build/kernel-v3-gui.efi"
 TARGET_EFI="$ROOT/kernel-v3/target/x86_64-unknown-uefi/release/rustos-kernel-v3.efi"
-MANIFEST="$ROOT/stage2-qa/dist/manifest.env"
-IMAGE="$ROOT/stage2-qa/dist/rustos-stage2.img"
-ESP_IMAGE="$ROOT/stage2-qa/dist/rustos-stage2-esp.img"
-SUMS="$ROOT/stage2-qa/dist/SHA256SUMS"
+MANIFEST="$ROOT/dist/manifest.env"
+IMAGE="$ROOT/dist/rustos-stage2.img"
+ESP_IMAGE="$ROOT/dist/rustos-stage2-esp.img"
+SUMS="$ROOT/dist/SHA256SUMS"
 
 require_file "$BUILD_EFI"
 require_file "$MANIFEST"
@@ -117,10 +117,10 @@ ACTUAL_ESP_SHA="$(sha256_of "$ESP_IMAGE")"
 [[ "$ACTUAL_ESP_SHA" == "$MANIFEST_ESP_SHA" ]] \
     || die "rustos-stage2-esp.img SHA-256 does not match manifest ESP_IMAGE_SHA256"
 
-if ! (cd "$ROOT/stage2-qa/dist" && sha256sum --check --status SHA256SUMS 2>/dev/null); then
+if ! (cd "$ROOT/dist" && sha256sum --check --status SHA256SUMS 2>/dev/null); then
     printf 'check-rustos-artifacts: SHA256SUMS mismatch:\n' >&2
-    (cd "$ROOT/stage2-qa/dist" && sha256sum --check SHA256SUMS) >&2 || true
-    die "stage2-qa/dist/SHA256SUMS does not match the image files"
+    (cd "$ROOT/dist" && sha256sum --check SHA256SUMS) >&2 || true
+    die "dist/SHA256SUMS does not match the image files"
 fi
 
 MANIFEST_KERNEL_SRC_REAL="$(python3 - "$MANIFEST_KERNEL_SRC" <<'PY'
@@ -163,7 +163,7 @@ if (( BUILD_MTIME > IMAGE_MTIME + 2 || BUILD_MTIME > ESP_MTIME + 2 )); then
 fi
 
 # Read the kernel straight out of the FAT32 ESP and compare it byte-for-byte
-# with the EFI passed to make-stage2-esp.py. This catches a stale manifest or
+# with the EFI passed to make-image.py. This catches a stale manifest or
 # an image assembled from the wrong kernel even when all hashes agree with it.
 python3 - "$ROOT" "$ESP_IMAGE" "$EXPECTED_KERNEL_SHA" <<'PY' \
     || die "embedded EFI/RustOS/kernel.efi in the ESP does not match kernel-v3/build"
@@ -173,8 +173,8 @@ import os
 import sys
 
 root, esp_path, expected = sys.argv[1:4]
-tool_path = os.path.join(root, "stage2-qa", "make-stage2-esp.py")
-spec = importlib.util.spec_from_file_location("rustos_make_stage2", tool_path)
+tool_path = os.path.join(root, "tools", "make-image.py")
+spec = importlib.util.spec_from_file_location("velaos_make_image", tool_path)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 with open(esp_path, "rb") as stream:

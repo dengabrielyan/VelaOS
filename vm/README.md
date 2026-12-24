@@ -1,7 +1,7 @@
 # RustOS VM
 
-The RustOS VM desktop shortcut invokes `vm/run-rustos-vm.sh`. QEMU boots the
-local `stage2-qa/dist/rustos-stage2.img` under OVMF, with KVM when available
+The VelaOS VM desktop shortcut invokes `vm/run-rustos-vm.sh`. QEMU boots the
+local `dist/rustos-stage2.img` under OVMF, with KVM when available
 and TCG otherwise. The guest sees a read-only FAT32 volume. QEMU directs
 boot-disk writes to a temporary snapshot. The launcher falls back to older
 staged images only if the local build is absent. Physical boot requires
