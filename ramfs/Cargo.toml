@@ -1,0 +1,23 @@
+[package]
+name = "rustos-ramfs"
+version = "0.1.0"
+edition = "2021"
+description = "VelaOS no_std fixed-capacity read/write RAM filesystem"
+license = "GPL-3.0-only"
+publish = false
+
+[lib]
+name = "rustos_ramfs"
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+panic = "abort"
